@@ -172,4 +172,4 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
-/resources/secrets.env
+/bot/resources/secrets.env
