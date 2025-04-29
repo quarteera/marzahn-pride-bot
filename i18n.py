@@ -10,5 +10,11 @@ translations = {
         "de": "Bitte wählen Sie Ihre Sprache:",
         "ru": "Пожалуйста, выберите язык:",
         "uk": "Будь ласка, виберіть свою мову:"
+    },
+    "description": {
+        "en": "Description",
+        "de": "Beschreibung",
+        "ru": "Описание",
+        "uk": "Опис"
     }
 }

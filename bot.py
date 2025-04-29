@@ -18,18 +18,16 @@ load_dotenv(dotenv_path="./resources/secrets.env")
 token = os.getenv("BOT_TOKEN")
 
 # Function to show the language selection menu
-async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
     keyboard = [
-        [InlineKeyboardButton("English 🇬🇧", callback_data='lang_en')],
-        [InlineKeyboardButton("Deutsch 🇩🇪", callback_data='lang_de')],
-        [InlineKeyboardButton("Русский 🇷🇺", callback_data='lang_ru')],
-        [InlineKeyboardButton("Українська 🇺🇦", callback_data='lang_uk')],
+        [InlineKeyboardButton("English 🇬🇧", callback_data=f'lang_en{"_start" if from_start else ""}')],
+        [InlineKeyboardButton("Deutsch 🇩🇪", callback_data=f'lang_de{"_start" if from_start else ""}')],
+        [InlineKeyboardButton("Русский 🇷🇺", callback_data=f'lang_ru{"_start" if from_start else ""}')],
+        [InlineKeyboardButton("Українська 🇺🇦", callback_data=f'lang_uk{"_start" if from_start else ""}')],
     ]
     markup = InlineKeyboardMarkup(keyboard)
 
-    lang_code = "ru"
-    if context.user_data["lang"]:
-        lang_code = context.user_data["lang"]
+    lang_code = context.user_data.get("lang","ru")
 
     if update.message:
         await update.message.reply_text(translations["choose_language"][lang_code], reply_markup=markup)
@@ -40,14 +38,38 @@ async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE)
 async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-    lang_code = query.data.replace("lang_", "")
+
+    callback_data = query.data
+    from_start = "_start" in callback_data
+
+    lang_code = callback_data.replace("lang_", "").replace("_start", "")
     context.user_data["lang"] = lang_code
+
     await query.edit_message_text(translations["language_chosen"][lang_code])
 
+    # Only send the description message if this was called from /start
+    if from_start:
+        await send_description(update, context)
+
+# Function to send the description message
+async def send_description(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
+
+    # Send the description message in the selected language
+    if update.callback_query:
+        await update.callback_query.message.reply_text(translations["description"][lang_code])
+    elif update.message:
+        await update.message.reply_text(translations["description"][lang_code])
 
 # Handle /start command
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await send_language_menu(update, context)
+    # Check if the user already has a language set
+    if context.user_data.get("lang"):
+        # User already has a language, send description directly
+        await send_description(update, context)
+    else:
+        # User is new, send language picker first with from_start flag
+        await send_language_menu(update, context, from_start=True)
 
 # Handle /language command
 async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
