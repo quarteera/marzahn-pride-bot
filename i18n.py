@@ -1,16 +1,14 @@
 translations = {
-    "greeting": {
-        "en": "Hello",
-        "de": "Hallo",
-        "fr": "Bonjour",
-        "es": "Hola",
-        "it": "Ciao"
+    "language_chosen": {
+        "en": "Language is set to English ✅",
+        "de": "Sprache auf Deutsch eingestellt ✅",
+        "ru": "Язык установлен на Русский ✅",
+        "uk": "Мова встановлена на українську ✅"
     },
-    "farewell": {
-        "en": "Goodbye",
-        "de": "Auf Wiedersehen",
-        "fr": "Au revoir",
-        "es": "Adiós",
-        "it": "Arrivederci"
+    "choose_language": {
+        "en": "Please choose your language:",
+        "de": "Bitte wählen Sie Ihre Sprache:",
+        "ru": "Пожалуйста, выберите язык:",
+        "uk": "Будь ласка, виберіть свою мову:"
     }
 }
