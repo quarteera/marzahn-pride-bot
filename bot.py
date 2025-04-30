@@ -10,59 +10,127 @@ from telegram.ext import (
 )
 from dotenv import load_dotenv
 import os
+import logging
+import asyncio
 from datetime import datetime
 from i18n import translations
+from logging.handlers import TimedRotatingFileHandler
+import gzip
+import shutil
 
 # Load variables from .env into the environment
 load_dotenv(dotenv_path="./resources/secrets.env")
-token = os.getenv("BOT_TOKEN")
+
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+
+# Configure logging
+logger = logging.getLogger("Marzahn-Pride-Bot")
+logger.setLevel(logging.WARNING)
+log_path = "/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/logs/bot.log"
+log_handler = TimedRotatingFileHandler(
+    log_path,
+    when="d",     # rotate daily
+    interval=1,   # every day
+    backupCount=5 # keep 5 old logs
+)
+log_formatter = logging.Formatter(
+    "%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%a %d-%m-%Y %H:%M:%S"
+)
+log_handler.setFormatter(log_formatter)
+
+# Compress rotated logs
+def compress_rotated_log(source, dest):
+    with open(source, 'rb') as f_in:
+        with gzip.open(dest + ".gz", 'wb') as f_out:
+            shutil.copyfileobj(f_in, f_out)
+    os.remove(source)
+
+log_handler.rotator = compress_rotated_log
+
+# Add logging to both file and console
+stream_handler = logging.StreamHandler()
+stream_handler.setFormatter(log_formatter)
+
+logger.addHandler(log_handler)
+logger.addHandler(stream_handler)
+
+# Retry decorator for async functions
+async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
+    for attempt in range(max_retries):
+        try:
+            return await func(*args, **kwargs)
+        except Exception as e:
+            if attempt < max_retries - 1:
+                wait_time = delay * (2 ** attempt)  # Exponential backoff
+                logger.warning(
+                    f"Error in {func.__name__}: {str(e)}. Retrying in {wait_time}s (attempt {attempt + 1}/{max_retries})")
+                await asyncio.sleep(wait_time)
+                return None
+            else:
+                logger.error(f"Failed to execute {func.__name__} after {max_retries} attempts: {str(e)}")
+                raise
+    return None
+
 
 # Function to show the language selection menu
 async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
     keyboard = [
-        [InlineKeyboardButton("English 🇬🇧", callback_data=f'lang_en{"_start" if from_start else ""}')],
-        [InlineKeyboardButton("Deutsch 🇩🇪", callback_data=f'lang_de{"_start" if from_start else ""}')],
-        [InlineKeyboardButton("Русский 🇷🇺", callback_data=f'lang_ru{"_start" if from_start else ""}')],
-        [InlineKeyboardButton("Українська 🇺🇦", callback_data=f'lang_uk{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_button"]["en"], callback_data=f'lang_en{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_button"]["de"], callback_data=f'lang_de{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_button"]["ru"], callback_data=f'lang_ru{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_button"]["uk"], callback_data=f'lang_uk{"_start" if from_start else ""}')],
     ]
     markup = InlineKeyboardMarkup(keyboard)
-
     lang_code = context.user_data.get("lang","ru")
-
-    if update.message:
-        await update.message.reply_text(translations["choose_language"][lang_code], reply_markup=markup)
-    elif update.callback_query:
-        await update.callback_query.edit_message_text(translations["choose_language"][lang_code], reply_markup=markup)
+    message_text = translations["language_menu_message"][lang_code]
+    try:
+        logger.info(f"Sending language menu to user {update.effective_user.id}")
+        if update.message:
+            await retry_on_exception(update.message.reply_text, message_text, reply_markup=markup)
+        elif update.callback_query:
+            await retry_on_exception(update.callback_query.edit_message_text, message_text, reply_markup=markup)
+    except Exception as e:
+        logger.error(f"Failed to send language menu: {str(e)}")
 
 # Handle language selection via buttons
 async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
-    await query.answer()
+    try:
+        logger.info(f"User {update.effective_user.id} selecting language")
+        await retry_on_exception(query.answer)
 
-    callback_data = query.data
-    from_start = "_start" in callback_data
+        callback_data = query.data
+        from_start = "_start" in callback_data
 
-    lang_code = callback_data.replace("lang_", "").replace("_start", "")
-    context.user_data["lang"] = lang_code
+        lang_code = callback_data.replace("lang_", "").replace("_start", "")
+        context.user_data["lang"] = lang_code
+        logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
 
-    await query.edit_message_text(translations["language_chosen"][lang_code])
+        await retry_on_exception(query.edit_message_text, translations["language_chosen_message"][lang_code])
 
-    # Only send the description message if this was called from /start
-    if from_start:
-        await description(update, context)
+        # Only send the description message if this was called from /start
+        if from_start:
+            await description(update, context)
+    except Exception as e:
+        logger.error(f"Failed to set language: {str(e)}")
 
 # Send description message
 async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
-
-    # Send the description message in the selected language
-    if update.callback_query:
-        await update.callback_query.message.reply_text(translations["description"][lang_code])
-    elif update.message:
-        await update.message.reply_text(translations["description"][lang_code])
+    message_text = translations["description_message"][lang_code]
+    try:
+        logger.info(f"Sending description to user {update.effective_user.id} in {lang_code}")
+        if update.callback_query:
+            await retry_on_exception(update.callback_query.message.reply_text, message_text)
+        elif update.message:
+            await retry_on_exception(update.message.reply_text, message_text)
+    except Exception as e:
+        logger.error(f"Failed to send description: {str(e)}")
 
 # Handle /start command
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    logger.info(f"User {update.effective_user.id} started the bot")
     # Check if the user already has a language set
     if context.user_data.get("lang"):
         # User already has a language, send description directly
@@ -73,71 +141,106 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # Handle /language command
 async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    logger.info(f"User {update.effective_user.id} requested language menu")
     await send_language_menu(update, context)
 
 # Handle /route command
 async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     route_pic_path = "./resources/marzahn-route-map.jpg"
-    # Send the description message in the selected language
-    if update.callback_query:
-        await update.callback_query.message.reply_photo(photo=route_pic_path, caption=translations["route"][lang_code], parse_mode="HTML")
-    elif update.message:
-        await update.message.reply_photo(photo=route_pic_path, caption=translations["route"][lang_code], parse_mode="HTML")
+    caption = translations["route_message"][lang_code]
+    try:
+        logger.info(f"Sending route information to user {update.effective_user.id} in {lang_code}")
+        if update.callback_query:
+            await retry_on_exception(
+                update.callback_query.message.reply_photo,
+                photo=route_pic_path,
+                caption=caption,
+                parse_mode="HTML"
+            )
+        elif update.message:
+            await retry_on_exception(
+                update.message.reply_photo,
+                photo=route_pic_path,
+                caption=caption,
+                parse_mode="HTML"
+            )
+    except Exception as e:
+        logger.error(f"Failed to send route information: {str(e)}")
 
 # Handle /festival command
 async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
-
-    # Send the description message in the selected language
-    if update.callback_query:
-        await update.callback_query.message.reply_text(translations["festival"][lang_code])
-    elif update.message:
-        await update.message.reply_text(translations["festival"][lang_code])
+    message_text = translations["festival_message"][lang_code]
+    try:
+        logger.info(f"Sending festival information to user {update.effective_user.id} in {lang_code}")
+        if update.callback_query:
+            await retry_on_exception(update.callback_query.message.reply_text, message_text)
+        elif update.message:
+            await retry_on_exception(update.message.reply_text, message_text)
+    except Exception as e:
+        logger.error(f"Failed to send festival information: {str(e)}")
 
 # Handle /help command
 async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
-
-    # Send the description message in the selected language
-    if update.callback_query:
-        await update.callback_query.message.reply_text(translations["help"][lang_code])
-    elif update.message:
-        await update.message.reply_text(translations["help"][lang_code])
+    message_text = translations["help_message"][lang_code]
+    try:
+        logger.info(f"Sending help information to user {update.effective_user.id} in {lang_code}")
+        if update.callback_query:
+            await retry_on_exception(update.callback_query.message.reply_text, message_text)
+        elif update.message:
+            await retry_on_exception(update.message.reply_text, message_text)
+    except Exception as e:
+        logger.error(f"Failed to send help information: {str(e)}")
 
 # Function to handle photo messages
 # async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
-#     photo = update.message.photo[-1]  # The highest resolution
-#     file = await photo.get_file()
+#     try:
+#         logger.info(f"User {update.effective_user.id} sent a photo")
+#         photo = update.message.photo[-1]  # The highest resolution
+#         file = await retry_on_exception(photo.get_file)
 #
-#     # Ensure pictures directory exists
-#     os.makedirs("pictures", exist_ok=True)
+#         # Ensure pictures directory exists
+#         os.makedirs("pictures", exist_ok=True)
 #
-#     # Generate timestamped filename
-#     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-#     filename = f"pictures/pic_{timestamp}.jpg"
+#         # Generate timestamped filename
+#         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+#         filename = f"pictures/pic_{timestamp}.jpg"
 #
-#     # Save the file
-#     await file.download_to_drive(filename)
-#     await update.message.reply_text("Your photo has been saved! You can send me new photos at any time!")
+#         # Save the file
+#         await retry_on_exception(file.download_to_drive, filename)
+#         await retry_on_exception(update.message.reply_text, "Your photo has been saved! You can send me new photos at any time!")
+#         logger.info(f"Photo from user {update.effective_user.id} saved as {filename}")
+#     except Exception as e:
+#         logger.error(f"Failed to handle photo: {str(e)}")
+#         try:
+#             await update.message.reply_text("Sorry, I couldn't save your photo. Please try again later.")
+#         except:
+#             logger.error("Failed to send error message for photo handling")
 
 
 # Set up the main function to run the bot
 def main():
-    persistence = PicklePersistence(filepath="bot_data.pkl")
-    app = ApplicationBuilder().token(token).persistence(persistence).build()
+    try:
+        logger.info("Starting bot")
+        persistence = PicklePersistence(filepath="bot_data.pkl")
+        app = ApplicationBuilder().token(BOT_TOKEN).persistence(persistence).build()
 
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("language", language))
-    app.add_handler(CommandHandler("help", send_help))
-    app.add_handler(CommandHandler("route", route))
-    app.add_handler(CommandHandler("festival", festival))
-    # app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
-    app.add_handler(CallbackQueryHandler(set_language, pattern=r'^lang_'))
+        app.add_handler(CommandHandler("start", start))
+        app.add_handler(CommandHandler("language", language))
+        app.add_handler(CommandHandler("help", send_help))
+        app.add_handler(CommandHandler("route", route))
+        app.add_handler(CommandHandler("festival", festival))
+        # app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+        app.add_handler(CallbackQueryHandler(set_language, pattern=r'^lang_'))
 
-    print("Bot is running...")
-    app.run_polling()
-
+        logger.info("Bot is running...")
+        print("Bot is running...")
+        app.run_polling()
+    except Exception as e:
+        logger.critical(f"Bot crashed: {str(e)}")
+        raise
 
 if __name__ == "__main__":
     main()
