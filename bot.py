@@ -49,10 +49,10 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # Only send the description message if this was called from /start
     if from_start:
-        await send_description(update, context)
+        await description(update, context)
 
-# Function to send the description message
-async def send_description(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# Send description message
+async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
 
     # Send the description message in the selected language
@@ -66,7 +66,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Check if the user already has a language set
     if context.user_data.get("lang"):
         # User already has a language, send description directly
-        await send_description(update, context)
+        await description(update, context)
     else:
         # User is new, send language picker first with from_start flag
         await send_language_menu(update, context, from_start=True)
@@ -75,8 +75,35 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await send_language_menu(update, context)
 
+# Handle /route command
+async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
 
+    # Send the description message in the selected language
+    if update.callback_query:
+        await update.callback_query.message.reply_text(translations["route"][lang_code])
+    elif update.message:
+        await update.message.reply_text(translations["route"][lang_code])
 
+# Handle /festival command
+async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
+
+    # Send the description message in the selected language
+    if update.callback_query:
+        await update.callback_query.message.reply_text(translations["festival"][lang_code])
+    elif update.message:
+        await update.message.reply_text(translations["festival"][lang_code])
+
+# Handle /help command
+async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
+
+    # Send the description message in the selected language
+    if update.callback_query:
+        await update.callback_query.message.reply_text(translations["help"][lang_code])
+    elif update.message:
+        await update.message.reply_text(translations["help"][lang_code])
 
 # Function to handle photo messages
 # async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -102,6 +129,9 @@ def main():
 
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("language", language))
+    app.add_handler(CommandHandler("help", send_help))
+    app.add_handler(CommandHandler("route", route))
+    app.add_handler(CommandHandler("festival", festival))
     # app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
     app.add_handler(CallbackQueryHandler(set_language, pattern=r'^lang_'))
 

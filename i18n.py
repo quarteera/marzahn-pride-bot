@@ -16,5 +16,23 @@ translations = {
         "de": "Beschreibung",
         "ru": "Описание",
         "uk": "Опис"
+    },
+    "route":{
+        "en": "Route",
+        "de": "Route",
+        "ru": "Маршрут",
+        "uk": "Маршрут"
+    },
+    "festival": {
+        "en": "Festival",
+        "de": "Strassenfest",
+        "ru": "Фестиваль",
+        "uk": "Фестиваль"
+    },
+    "help": {
+        "en": "Help",
+        "de": "Hilfe",
+        "ru": "Помощь",
+        "uk": "Допомога"
     }
 }
