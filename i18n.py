@@ -18,10 +18,79 @@ translations = {
         "uk": "Опис"
     },
     "route":{
-        "en": "Route",
-        "de": "Route",
-        "ru": "Маршрут",
-        "uk": "Маршрут"
+        "de": (
+            "<b>Route</b>\n\n"
+            
+            "<b>12:15 Uhr</b> – Wir treffen uns auf der <b><a href=\"https://maps.app.goo.gl/tnmB28o4wRPHxsYC8\">Allee der Kosmonauten</a></b>,"
+            " etwa 100 Meter vom S-Bahnhof Springpfuhl entfernt (rechte Straßenseite in Fahrtrichtung Marzahn-Hellersdorf)."
+            " Gemeinsame Eröffnung der 6. Marzahn Pride und Verlesung des Manifests.\n\n"
+            
+            "<b>13:00 Uhr</b> – Start des festlichen Umzugs mit Musik und Truck entlang der Allee der Kosmonauten in "
+            "Richtung Victor-Klemperer-Platz.\n\n"
+            
+            "<b>15:00 Uhr</b> – Ankunft am Victor-Klemperer-Platz.\n\n"
+            
+            "<b>16:00 Uhr</b> – Offizielle Eröffnung des Straßenfests auf dem "
+            "<b><a href=\"https://maps.app.goo.gl/12PfkDRWKR8yqouCA\">Victor-Klemperer-Platz</a></b>. Begrüßungsreden "
+            "von Vertreter:innen des Bezirks Marzahn-Hellersdorf, des Queer-Beirats, politischer Parteien und engagierter Queer-Aktivist:innen.\n\n"
+            
+            "<b>16:00 – 19:30 Uhr</b> – Bühnenprogramm mit Live-Konzerten, DJs, Moderation & Community-Markt. Dazu wird leckeres Streetfood angeboten!\n\n"
+            
+            "<b>19:30 Uhr</b> – Gemeinsamer Abschluss auf der Bühne: Dank an alle Beteiligten, an die Spender:innen, Geschenkübergabe – und ein letztes großes Pride-Finale!\n\n"
+            ),
+        "en": (
+            "<b>Route</b>\n\n"
+            
+            "<b>12:15 Uhr</b> – Meet-up with the parade participants on <b><a href=\"https://maps.app.goo.gl/tnmB28o4wRPHxsYC8\">Allee der Kosmonauten</a></b>,"
+            " 100 meters from the S-Bahn station Springpfuhl. Kickoff of the 6th Marzahn Pride with a manifesto reading.\n\n"
+            
+            "<b>13:00 Uhr</b> – The Parade begins along the Allee der Kosmonauten towards Victor-Klemperer-Platz.\n\n"
+            
+            "<b>15:00 Uhr</b> – The Parade ends at Victor-Klemperer-Platz.\n\n"
+            
+            "<b>16:00 Uhr</b> – Official opening of the street festival at <b><a href=\"https://maps.app.goo.gl/12PfkDRWKR8yqouCA\">Victor-Klemperer-Platz</a></b>."
+            " Speeches by representatives of the Marzahn-Hellersdorf district, the Advisory Board for LGBTQ+ Issues, "
+            "representatives of political parties and activists of the LGBTQ+ community.\n\n"
+            
+            "<b>16:00 – 19:30 Uhr</b> – Live performances by artists, DJs, and hosts. Market and street food.\n\n"
+            
+            "<b>19:30 Uhr</b> – End of the concert program. Festival guests are invited on stage for closing remarks, thank-yous, and gift giving.\n\n"
+            ),
+        "ru": (
+            "<b>Маршрут</b>\n\n"
+            
+            "<b>12:15 Uhr</b> – Встречаем участни_ц парада на <b><a href=\"https://maps.app.goo.gl/tnmB28o4wRPHxsYC8\">Allee der Kosmonauten</a></b>,"
+            " в 100 метрах от станции S-Bahn Springpfuhl. Открытие 6-го Марцан Прайда и чтение манифеста.\n\n"
+            
+            "<b>13:00 Uhr</b> – Начало шествия по Allee der Kosmonauten в сторону Victor-Klemperer-Platz.\n\n"
+            
+            "<b>15:00 Uhr</b> – Завершение парада на Victor-Klemperer-Platz.\n\n"
+            
+            "<b>16:00 Uhr</b> – Официальное открытие уличного фестиваля на <b><a href=\"https://maps.app.goo.gl/12PfkDRWKR8yqouCA\">Victor-Klemperer-Platz</a></b>."
+            " Выступления представитель_ниц округа Марцан-Хеллерсдорф, Консультативного совета по вопросам ЛГБТК+, "
+            "представител_ниц политических партий и активист_ок ЛГБТК+ сообщества.\n\n"
+            
+            "<b>16:00 – 19:30 Uhr</b> – Концерт с артист_ками, диджеями, ведущими. Работа рынка и стрит-фуда.\n\n"
+            
+            "<b>19:30 Uhr</b> – Завершение концертной программы. Приглашение участни_ц фестиваля на сцену, со словами благодарности и вручением подарков.\n\n"
+            ),
+        "uk": (
+            "<b>Маршрут</b>\n\n"
+            
+            "<b>12:15 Uhr</b> – Зустрічаємо учасни_ць параду на <b><a href=\"https://maps.app.goo.gl/tnmB28o4wRPHxsYC8\">Allee der Kosmonauten</a></b>,"
+            " за 100 метрів від станції S-Bahn Springpfuhl. Відкриття Прайда та читання маніфесту 6-го Марцан Прайду.\n\n"
+            
+            "<b>13:00 Uhr</b> – Початок ходи по Allee der Kosmonauten у напрямку Victor-Klemperer-Platz.\n\n"
+            
+            "<b>15:00 Uhr</b> – Завершення параду на Victor-Klemperer-Platz.\n\n"
+            
+            "<b>16:00 Uhr</b> – Офіційне відкриття вуличного фестивалю на <b><a href=\"https://maps.app.goo.gl/12PfkDRWKR8yqouCA\">Victor-Klemperer-Platz</a></b>."
+            " Виступи представни_ць округу Марцан-Хеллерсдорф, Консультативної ради з питань ЛГБТК+, представни_ць політичних партій та активіст_ок ЛГБТК+ спільноти.\n\n"
+            
+            "<b>16:00 – 19:30 Uhr</b> – Концерт за участі артист_ок, діджеїв та ведучих. Маркети та вулична їжа.\n\n"
+            
+            "<b>19:30 Uhr</b> – Завершення концертної програми. Запрошення учасни_ць фестивалю на сцену з щирими подяками та врученням подарунків.\n\n"
+            ),
     },
     "festival": {
         "en": "Festival",
