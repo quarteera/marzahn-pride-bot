@@ -103,5 +103,41 @@ translations = {
         "de": "Hilfe",
         "ru": "Помощь",
         "uk": "Допомога"
+    },
+    "route_button":{
+        "en": "🗺 Route",
+        "de": "🗺 Route",
+        "ru": "🗺 Маршрут",
+        "uk": "🗺 Маршрут"
+    },
+    "description_button": {
+        "en": "ℹ️ About",
+        "de": "ℹ️ Beschreibung",
+        "ru": "ℹ️ Описание",
+        "uk": "ℹ️ Опис"
+    },
+    "festival_button": {
+        "en": "🎤 Festival",
+        "de": "🎤 Straßenfest",
+        "ru": "🎤 Фестиваль",
+        "uk": "🎤 Фестиваль"
+    },
+    "help_button": {
+        "en": "🆘 Help",
+        "de": "🆘 Hilfe",
+        "ru": "🆘 Помощь",
+        "uk": "🆘 Допомога"
+    },
+    "language_menu_button": {
+        "en": "English 🇬🇧",
+        "de": "Deutsch 🇩🇪",
+        "ru": "Русский 🇷🇺",
+        "uk": "Українська 🇺🇦"
+    },
+    "language_button": {
+        "en": "🌍 Language",
+        "de": "🌍 Sprache",
+        "ru": "🌍 Язык",
+        "uk": "🌍 Мова"
     }
 }

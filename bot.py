@@ -76,10 +76,10 @@ async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
 # Function to show the language selection menu
 async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
     keyboard = [
-        [InlineKeyboardButton(translations["language_button"]["en"], callback_data=f'lang_en{"_start" if from_start else ""}')],
-        [InlineKeyboardButton(translations["language_button"]["de"], callback_data=f'lang_de{"_start" if from_start else ""}')],
-        [InlineKeyboardButton(translations["language_button"]["ru"], callback_data=f'lang_ru{"_start" if from_start else ""}')],
-        [InlineKeyboardButton(translations["language_button"]["uk"], callback_data=f'lang_uk{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_menu_button"]["en"], callback_data=f'lang_en{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_menu_button"]["de"], callback_data=f'lang_de{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_menu_button"]["ru"], callback_data=f'lang_ru{"_start" if from_start else ""}')],
+        [InlineKeyboardButton(translations["language_menu_button"]["uk"], callback_data=f'lang_uk{"_start" if from_start else ""}')],
     ]
     markup = InlineKeyboardMarkup(keyboard)
     lang_code = context.user_data.get("lang","ru")
