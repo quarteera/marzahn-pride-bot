@@ -78,12 +78,12 @@ async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # Handle /route command
 async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
-
+    route_pic_path = "./resources/marzahn-route-map.jpg"
     # Send the description message in the selected language
     if update.callback_query:
-        await update.callback_query.message.reply_text(translations["route"][lang_code])
+        await update.callback_query.message.reply_photo(photo=route_pic_path, caption=translations["route"][lang_code], parse_mode="HTML")
     elif update.message:
-        await update.message.reply_text(translations["route"][lang_code])
+        await update.message.reply_photo(photo=route_pic_path, caption=translations["route"][lang_code], parse_mode="HTML")
 
 # Handle /festival command
 async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
