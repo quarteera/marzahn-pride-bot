@@ -174,3 +174,4 @@ cython_debug/
 .pypirc
 /resources/secrets.env
 /bot_data.pkl
+/logs/bot.log.2025-04-30_19-07-48.gz
