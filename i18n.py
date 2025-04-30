@@ -1,23 +1,23 @@
 translations = {
-    "language_chosen": {
+    "language_chosen_message": {
         "en": "Language is set to English ✅",
         "de": "Sprache auf Deutsch eingestellt ✅",
         "ru": "Язык установлен на Русский ✅",
         "uk": "Мова встановлена на українську ✅"
     },
-    "choose_language": {
+    "language_menu_message": {
         "en": "Please choose your language:",
         "de": "Bitte wählen Sie Ihre Sprache:",
         "ru": "Пожалуйста, выберите язык:",
         "uk": "Будь ласка, виберіть свою мову:"
     },
-    "description": {
+    "description_message": {
         "en": "Description",
         "de": "Beschreibung",
         "ru": "Описание",
         "uk": "Опис"
     },
-    "route":{
+    "route_message":{
         "de": (
             "<b>Route</b>\n\n"
             
@@ -92,13 +92,13 @@ translations = {
             "<b>19:30 Uhr</b> – Завершення концертної програми. Запрошення учасни_ць фестивалю на сцену з щирими подяками та врученням подарунків.\n\n"
             ),
     },
-    "festival": {
+    "festival_message": {
         "en": "Festival",
         "de": "Strassenfest",
         "ru": "Фестиваль",
         "uk": "Фестиваль"
     },
-    "help": {
+    "help_message": {
         "en": "Help",
         "de": "Hilfe",
         "ru": "Помощь",
