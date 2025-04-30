@@ -17,6 +17,8 @@ from i18n import translations
 from logging.handlers import TimedRotatingFileHandler
 import gzip
 import shutil
+import socket
+from aiohttp import ClientError
 
 # Load variables from .env into the environment
 load_dotenv(dotenv_path="./resources/secrets.env")
@@ -60,16 +62,20 @@ async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
     for attempt in range(max_retries):
         try:
             return await func(*args, **kwargs)
-        except Exception as e:
+        except (asyncio.TimeoutError, ClientError, socket.gaierror, OSError) as e:
             if attempt < max_retries - 1:
-                wait_time = delay * (2 ** attempt)  # Exponential backoff
+                wait_time = delay * (2 ** attempt)
                 logger.warning(
-                    f"Error in {func.__name__}: {str(e)}. Retrying in {wait_time}s (attempt {attempt + 1}/{max_retries})")
+                    f"Network-related error in {func.__name__}: {str(e)}. Retrying in {wait_time}s (attempt {attempt + 1}/{max_retries})"
+                )
                 await asyncio.sleep(wait_time)
-                return None
             else:
                 logger.error(f"Failed to execute {func.__name__} after {max_retries} attempts: {str(e)}")
                 raise
+        except Exception as e:
+            # For all other exceptions, do not retry
+            logger.error(f"Non-retriable error in {func.__name__}: {str(e)}")
+            raise
     return None
 
 
