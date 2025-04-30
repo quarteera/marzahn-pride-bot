@@ -128,6 +128,12 @@ translations = {
         "ru": "🆘 Помощь",
         "uk": "🆘 Допомога"
     },
+    "donate_button": {
+        "en": "❤️‍🔥 Donate",
+        "de": "❤️‍🔥 Spenden",
+        "ru": "❤️‍🔥 Поддержать",
+        "uk": "❤️‍🔥 Підтримати"
+    },
     "language_menu_button": {
         "en": "English 🇬🇧",
         "de": "Deutsch 🇩🇪",
