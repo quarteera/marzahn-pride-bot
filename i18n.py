@@ -13,8 +13,8 @@ translations = {
     },
     "description_message": {
         "en": (
-            "<b>This bot will help you stay up to date with everything related to Marzahn Pride 2025:</> the program, the route, safety information, and important updates.\n\n"
-            "Marzahn Pride is a space of solidarity, acceptance, and dialogue. We take to the streets for the freedom to be ourselves and for a world where everyone has a place. Join us!"),
+            "<b>This bot will help you stay up to date with everything related to Marzahn Pride 2025:</b> the program, the route, safety information, and important updates.\n\n"
+            "Marzahn Pride is a space of solidarity, acceptance, and dialogue. We march for the freedom to be ourselves and for a world where everyone has a place. Join us!"),
         "de": (
             "<b>Dieser Bot hilft dir, über alles rund um den Marzahn Pride 2025 auf dem Laufenden zu bleiben:</b> Programm, Route, Sicherheit und wichtige Updates.\n\n"
             "Der Pride in Marzahn ist ein Ort der Solidarität, Akzeptanz und des Dialogs. Wir gehen auf die Straße für die Freiheit, wir selbst zu sein, und für eine Welt, in der alle ihren Platz haben. Mach mit!"),
@@ -151,10 +151,10 @@ translations = {
         "uk": "🎤 Фестиваль"
     },
     "help_button": {
-        "en": "🆘 Help",
-        "de": "🆘 Hilfe",
-        "ru": "🆘 Помощь",
-        "uk": "🆘 Допомога"
+        "en": "🆘 Info & Safety",
+        "de": "🆘 Info & Sicherheit",
+        "ru": "🆘 Инфо и безопасность",
+        "uk": "🆘 Інфо та безпека"
     },
     "donate_button": {
         "en": "❤️‍🔥 Donate",
