@@ -56,7 +56,7 @@ def main_menu(lang_code):
         InlineKeyboardButton(translations["route_button"][lang_code], callback_data=f'route')],
         [InlineKeyboardButton(translations["description_button"][lang_code], callback_data=f'description'),
         InlineKeyboardButton(translations["language_button"][lang_code], callback_data=f'language')],
-        [InlineKeyboardButton(translations["donate_button"][lang_code], callback_data=f'donate')],
+        [InlineKeyboardButton(translations["donate_button"][lang_code], url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
     ]
     return InlineKeyboardMarkup(menu)
 
