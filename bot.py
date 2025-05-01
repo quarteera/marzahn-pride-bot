@@ -1,4 +1,5 @@
 from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
+from telegram.error import BadRequest
 from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
@@ -103,6 +104,17 @@ async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
             raise
     return None
 
+# Main meny buttons layout
+def main_menu(lang_code):
+    menu = [
+        [InlineKeyboardButton(translations["help_button"][lang_code], callback_data=f'help')],
+        [InlineKeyboardButton(translations["festival_button"][lang_code], callback_data=f'festival'),
+        InlineKeyboardButton(translations["route_button"][lang_code], callback_data=f'route')],
+        [InlineKeyboardButton(translations["description_button"][lang_code], callback_data=f'description'),
+        InlineKeyboardButton(translations["language_button"][lang_code], callback_data=f'language')],
+        [InlineKeyboardButton(translations["donate_button"][lang_code], callback_data=f'donate')],
+    ]
+    return InlineKeyboardMarkup(menu)
 
 # Function to show the language selection menu
 async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
@@ -138,7 +150,10 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["lang"] = lang_code
         logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
 
-        await retry_on_exception(query.edit_message_text, translations["language_chosen_message"][lang_code])
+        markup = main_menu(lang_code)
+        if from_start:
+            markup = None
+        await retry_on_exception(query.edit_message_text, translations["language_chosen_message"][lang_code], reply_markup=markup)
 
         # Only send the description message if this was called from /start
         if from_start:
@@ -150,12 +165,13 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     message_text = translations["description_message"][lang_code]
+    markup = main_menu(lang_code)
     try:
         logger.info(f"Sending description to user {update.effective_user.id} in {lang_code}")
         if update.callback_query:
-            await retry_on_exception(update.callback_query.message.reply_text, message_text)
+            await retry_on_exception(update.callback_query.edit_message_text, message_text,reply_markup=markup)
         elif update.message:
-            await retry_on_exception(update.message.reply_text, message_text)
+            await retry_on_exception(update.message.reply_text, message_text,reply_markup=markup)
     except Exception as e:
         logger.error(f"Failed to send description: {str(e)}")
 
@@ -180,6 +196,7 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     route_pic_path = "./resources/marzahn-route-map.jpg"
     caption = translations["route_message"][lang_code]
+    markup = main_menu(lang_code)
     try:
         logger.info(f"Sending route information to user {update.effective_user.id} in {lang_code}")
         if update.callback_query:
@@ -187,14 +204,16 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 update.callback_query.message.reply_photo,
                 photo=route_pic_path,
                 caption=caption,
-                parse_mode="HTML"
+                parse_mode="HTML",
+                reply_markup=markup
             )
         elif update.message:
             await retry_on_exception(
                 update.message.reply_photo,
                 photo=route_pic_path,
                 caption=caption,
-                parse_mode="HTML"
+                parse_mode="HTML",
+                reply_markup=markup
             )
     except Exception as e:
         logger.error(f"Failed to send route information: {str(e)}")
@@ -203,12 +222,22 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     message_text = translations["festival_message"][lang_code]
+    markup = main_menu(lang_code)
     try:
         logger.info(f"Sending festival information to user {update.effective_user.id} in {lang_code}")
         if update.callback_query:
-            await retry_on_exception(update.callback_query.message.reply_text, message_text)
+            await retry_on_exception(update.callback_query.edit_message_text, message_text, reply_markup=markup)
         elif update.message:
-            await retry_on_exception(update.message.reply_text, message_text)
+            await retry_on_exception(update.message.reply_text, message_text,reply_markup=markup)
+    except BadRequest as e:
+        if "no text in the message to edit" in str(e).lower():
+            await update.effective_chat.send_message(
+                message_text,
+                reply_markup=markup,
+                parse_mode="HTML"
+            )
+        else:
+            raise
     except Exception as e:
         logger.error(f"Failed to send festival information: {str(e)}")
 
@@ -216,12 +245,13 @@ async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     message_text = translations["help_message"][lang_code]
+    markup = main_menu(lang_code)
     try:
         logger.info(f"Sending help information to user {update.effective_user.id} in {lang_code}")
         if update.callback_query:
-            await retry_on_exception(update.callback_query.message.reply_text, message_text)
+            await retry_on_exception(update.callback_query.edit_message_text, message_text,reply_markup=markup)
         elif update.message:
-            await retry_on_exception(update.message.reply_text, message_text)
+            await retry_on_exception(update.message.reply_text, message_text,reply_markup=markup)
     except Exception as e:
         logger.error(f"Failed to send help information: {str(e)}")
 
@@ -264,7 +294,13 @@ def main():
         app.add_handler(CommandHandler("route", route))
         app.add_handler(CommandHandler("festival", festival))
         # app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+
         app.add_handler(CallbackQueryHandler(set_language, pattern=r'^lang_'))
+        app.add_handler(CallbackQueryHandler(send_help, pattern=r'help'))
+        app.add_handler(CallbackQueryHandler(festival, pattern=r'festival'))
+        app.add_handler(CallbackQueryHandler(route, pattern=r'route'))
+        app.add_handler(CallbackQueryHandler(description, pattern=r'description'))
+        app.add_handler(CallbackQueryHandler(language, pattern=r'language'))
 
         logger.info("Bot is running...")
         print("Bot is running...")
