@@ -173,5 +173,11 @@ translations = {
         "de": "🌍 Sprache",
         "ru": "🌍 Язык",
         "uk": "🌍 Мова"
+    },
+    "shutdown":{
+        "en": "🚫 The bot is temporarily unavailable.",
+        "de": "🚫 Der Bot ist vorübergehend nicht verfügbar.",
+        "ru": "🚫 Бот временно недоступен.",
+        "uk": "🚫 Бот тимчасово недоступний."
     }
 }
