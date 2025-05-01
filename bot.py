@@ -27,34 +27,56 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 
 # Configure logging
 logger = logging.getLogger("Marzahn-Pride-Bot")
-logger.setLevel(logging.WARNING)
-log_path = "/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/logs/bot.log"
-log_handler = TimedRotatingFileHandler(
-    log_path,
-    when="d",     # rotate daily
-    interval=1,   # every day
-    backupCount=5 # keep 5 old logs
-)
-log_formatter = logging.Formatter(
-    "%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%a %d-%m-%Y %H:%M:%S"
-)
-log_handler.setFormatter(log_formatter)
+# Set the logger to the lowest level you want to capture (INFO)
+logger.setLevel(logging.INFO)
 
-# Compress rotated logs
+# Base log directory
+log_dir = "/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/logs"
+
+# Compress rotated logs function
 def compress_rotated_log(source, dest):
     with open(source, 'rb') as f_in:
         with gzip.open(dest + ".gz", 'wb') as f_out:
             shutil.copyfileobj(f_in, f_out)
     os.remove(source)
 
-log_handler.rotator = compress_rotated_log
+# Create formatter (same for both handlers)
+log_formatter = logging.Formatter(
+    "%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%a %d-%m-%Y %H:%M:%S"
+)
 
-# Add logging to both file and console
+# 1. WARNING level handler
+warning_log_path = os.path.join(log_dir, "bot_warnings.log")
+warning_handler = TimedRotatingFileHandler(
+    warning_log_path,
+    when="d",     # rotate daily
+    interval=1,   # every day
+    backupCount=5 # keep 5 old logs
+)
+warning_handler.setLevel(logging.WARNING)  # Only WARNING and above
+warning_handler.setFormatter(log_formatter)
+warning_handler.rotator = compress_rotated_log
+
+# 2. INFO level handler
+info_log_path = os.path.join(log_dir, "bot_info.log")
+info_handler = TimedRotatingFileHandler(
+    info_log_path,
+    when="d",     # rotate daily
+    interval=1,   # every day
+    backupCount=5 # keep 5 old logs
+)
+info_handler.setLevel(logging.INFO)  # INFO and above
+info_handler.setFormatter(log_formatter)
+info_handler.rotator = compress_rotated_log
+
+# 3. Console handler (keeping this from your original config)
 stream_handler = logging.StreamHandler()
 stream_handler.setFormatter(log_formatter)
 
-logger.addHandler(log_handler)
+# Add all handlers to logger
+logger.addHandler(warning_handler)
+logger.addHandler(info_handler)
 logger.addHandler(stream_handler)
 
 # Retry decorator for async functions
