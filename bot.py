@@ -19,6 +19,9 @@ import gzip
 import shutil
 import socket
 from aiohttp import ClientError
+import signal
+import atexit
+import sys
 
 # Load variables from .env into the environment
 load_dotenv(dotenv_path="./resources/secrets.env")
@@ -269,6 +272,25 @@ def main():
     except Exception as e:
         logger.critical(f"Bot crashed: {str(e)}")
         raise
+
+# Register shutdown handlers to log when the bot is turned off
+def shutdown_handler():
+    logger.info("Bot is turned off...")
+    # Ensure logs are flushed
+    for handler in logger.handlers:
+        handler.flush()
+
+# Register the function to be called on normal program termination
+atexit.register(shutdown_handler)
+
+# Register signal handlers for common termination signals
+def signal_handler(sig, frame):
+    logger.info(f"Received signal {sig}, shutting down...")
+    sys.exit(0)  # This will trigger the atexit handlers
+
+# Register for common termination signals
+signal.signal(signal.SIGINT, signal_handler)   # Ctrl+C
+signal.signal(signal.SIGTERM, signal_handler)  # Terminal termination
 
 if __name__ == "__main__":
     main()
