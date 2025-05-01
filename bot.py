@@ -23,6 +23,7 @@ from mylogger import logger, config_logger
 load_dotenv(dotenv_path="./resources/secrets.env")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
+DEFAULT_LANGUAGE = "en"
 
 config_logger()
 
@@ -53,8 +54,8 @@ async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
 def main_menu(lang_code):
     menu = [
         [InlineKeyboardButton(translations["help_button"][lang_code], callback_data=f'help')],
-        [InlineKeyboardButton(translations["festival_button"][lang_code], callback_data=f'festival'),
-        InlineKeyboardButton(translations["route_button"][lang_code], callback_data=f'route')],
+        #[InlineKeyboardButton(translations["festival_button"][lang_code], callback_data=f'festival'),
+        [InlineKeyboardButton(translations["route_button"][lang_code], callback_data=f'route')],
         [InlineKeyboardButton(translations["description_button"][lang_code], callback_data=f'description'),
         InlineKeyboardButton(translations["language_button"][lang_code], callback_data=f'language')],
         [InlineKeyboardButton(translations["donate_button"][lang_code], url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
@@ -71,7 +72,7 @@ async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE,
         [InlineKeyboardButton(translations["language_menu_button"]["uk"], callback_data=f'lang_uk{"_start" if from_start else ""}')],
     ]
     markup = InlineKeyboardMarkup(keyboard)
-    lang_code = context.user_data.get("lang","ru")
+    lang_code = context.user_data.get("lang",DEFAULT_LANGUAGE)
     message_text = translations["language_menu_message"][lang_code]
     overwrite = context.user_data.get("overwrite",False)
 
@@ -167,7 +168,7 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # Send bot description
 async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
+    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
     message_text = translations["description_message"][lang_code]
     markup = main_menu(lang_code)
     overwrite = context.user_data.get("overwrite", False)
@@ -226,7 +227,7 @@ async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # Show route map and information
 async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
+    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
     route_pic_path = "./resources/marzahn-route-map.jpg"
     caption = translations["route_message"][lang_code]
     markup = main_menu(lang_code)
@@ -275,7 +276,7 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # Show festival map and information
 async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
+    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
     route_pic_path = "./resources/festival_map.png"
     caption = translations["festival_message"][lang_code]
     markup = main_menu(lang_code)
@@ -324,7 +325,7 @@ async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # Show help information with map
 async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
+    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
     route_pic_path = "./resources/help_map.png"
     caption = translations["help_message"][lang_code]
     markup = main_menu(lang_code)
