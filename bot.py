@@ -19,7 +19,7 @@ from aiohttp import ClientError
 
 from mylogger import logger, config_logger
 
-# Load variables from .env into the environment
+# Load environment variables from secrets file
 load_dotenv(dotenv_path="./resources/secrets.env")
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
@@ -27,12 +27,13 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 config_logger()
 
 
-# Retry decorator for async functions
+# Decorator to retry network operations with exponential backoff
 async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
     for attempt in range(max_retries):
         try:
             return await func(*args, **kwargs)
         except (asyncio.TimeoutError, ClientError, socket.gaierror, OSError) as e:
+            # Handle network-related errors with retry
             if attempt < max_retries - 1:
                 wait_time = delay * (2 ** attempt)
                 logger.warning(
@@ -43,12 +44,12 @@ async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
                 logger.error(f"Failed to execute {func.__name__} after {max_retries} attempts: {str(e)}")
                 raise
         except Exception as e:
-            # For all other exceptions, do not retry
+            # Non-network errors are not retried
             logger.error(f"Non-retriable error in {func.__name__}: {str(e)}")
             raise
     return None
 
-# Main meny buttons layout
+# Generate main menu with buttons based on user language
 def main_menu(lang_code):
     menu = [
         [InlineKeyboardButton(translations["help_button"][lang_code], callback_data=f'help')],
@@ -60,8 +61,9 @@ def main_menu(lang_code):
     ]
     return InlineKeyboardMarkup(menu)
 
-# Function to show the language selection menu
+# Display language selection menu
 async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
+    # Create language selection buttons
     keyboard = [
         [InlineKeyboardButton(translations["language_menu_button"]["en"], callback_data=f'lang_en{"_start" if from_start else ""}')],
         [InlineKeyboardButton(translations["language_menu_button"]["de"], callback_data=f'lang_de{"_start" if from_start else ""}')],
@@ -77,7 +79,7 @@ async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE,
     old_msg_id = context.user_data.get("last_buttons_msg_id")
 
     try:
-        # 1. Remove buttons from previous message
+        # Clean up previous menu buttons if they exist
         if old_msg_id:
             try:
                 await retry_on_exception(context.bot.edit_message_reply_markup,
@@ -88,7 +90,7 @@ async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE,
             except Exception as e:
                 logger.warning(f"Could not remove old buttons: {e}")
 
-        # 2. Send or edit the message
+        # Send new menu message based on context
         logger.info(f"Sending language menu to user {update.effective_user.id} in {lang_code}")
         if update.callback_query:
             if overwrite:
@@ -103,7 +105,7 @@ async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE,
             logger.warning(f"Failed to send language menu: both update.callback_query and update.message are None")
             return
 
-        # 3. Track the new message ID
+        # Store message ID for future button management
         if msg:
             context.user_data["last_buttons_msg_id"] = msg.message_id
         context.user_data["overwrite"] = True
@@ -111,7 +113,7 @@ async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE,
     except Exception as e:
         logger.error(f"Failed to send language menu: {str(e)}")
 
-# Handle language selection via buttons
+# Process language selection from buttons
 async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     try:
@@ -121,6 +123,7 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
         callback_data = query.data
         from_start = "_start" in callback_data
 
+        # Extract language code from callback data
         lang_code = callback_data.replace("lang_", "").replace("_start", "")
         context.user_data["lang"] = lang_code
         logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
@@ -131,7 +134,7 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
         chat_id = update.effective_chat.id
         old_msg_id = context.user_data.get("last_buttons_msg_id")
 
-        # 1. Remove buttons from previous message
+        # Clean up previous menu buttons if they exist
         if old_msg_id:
             try:
                 await retry_on_exception(context.bot.edit_message_reply_markup,
@@ -142,12 +145,12 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 logger.warning(f"Could not remove old buttons: {e}")
 
-        # 2. Send or edit the message
+        # Update or send message based on context
         if from_start:
             markup = None
         msg = await retry_on_exception(query.edit_message_text, message_text, reply_markup=markup)
 
-        # 3. Track the new message ID
+        # Track message IDs for button management
         if msg and not from_start:
             context.user_data["last_buttons_msg_id"] = msg.message_id
         else:
@@ -155,14 +158,14 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         context.user_data["overwrite"] = False
 
-        # 4. Only send the description message if this was called from /start
+        # If this was triggered from start command, continue to description
         if from_start:
             await description(update, context)
 
     except Exception as e:
         logger.error(f"Failed to set language: {str(e)}")
 
-# Send description message
+# Send bot description
 async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     message_text = translations["description_message"][lang_code]
@@ -173,7 +176,7 @@ async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     old_msg_id = context.user_data.get("last_buttons_msg_id")
 
     try:
-        #1. Remove buttons from previous message
+        # Clean up previous menu buttons if they exist
         if old_msg_id:
             try:
                 await retry_on_exception(context.bot.edit_message_reply_markup,
@@ -184,7 +187,7 @@ async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 logger.warning(f"Could not remove old buttons: {e}")
 
-        # 2. Send or edit the message
+        # Send or edit message based on context
         logger.info(f"Sending description to user {update.effective_user.id} in {lang_code}")
         if update.callback_query:
             if overwrite:
@@ -197,7 +200,7 @@ async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
             logger.warning(f"Failed to send description: both update.callback_query and update.message are None")
             return
 
-        # 3. Track the new message ID
+        # Track message ID for button management
         if msg:
             context.user_data["last_buttons_msg_id"] = msg.message_id
         context.user_data["overwrite"] = True
@@ -205,23 +208,23 @@ async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error(f"Failed to send description: {str(e)}")
 
-# Handle /start command
+# Handle start command - entry point for new users
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     logger.info(f"User {update.effective_user.id} started the bot")
-    # Check if the user already has a language set
+    # Check if user has a language preference already
     if context.user_data.get("lang"):
         # User already has a language, send description directly
         await description(update, context)
     else:
-        # User is new, send language picker first with from_start flag
+        # New user, send language picker first
         await send_language_menu(update, context, from_start=True)
 
-# Handle /language command
+# Handle language command - allows changing language preference
 async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
     logger.info(f"User {update.effective_user.id} requested language menu")
     await send_language_menu(update, context)
 
-# Handle /route command
+# Show route map and information
 async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     route_pic_path = "./resources/marzahn-route-map.jpg"
@@ -231,7 +234,7 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
     old_msg_id = context.user_data.get("last_buttons_msg_id")
 
     try:
-        # 1. Remove buttons from previous message
+        # Clean up previous menu buttons if they exist
         if old_msg_id:
             try:
                 await retry_on_exception(context.bot.edit_message_reply_markup,
@@ -242,7 +245,7 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 logger.warning(f"Could not remove old buttons: {e}")
 
-        # 2. Send or edit the message
+        # Send photo with route information
         logger.info(f"Sending route information to user {update.effective_user.id} in {lang_code}")
         msg = None
         if update.callback_query:
@@ -262,7 +265,7 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 reply_markup=markup
             )
 
-        # 3. Track the new message ID
+        # Track message ID for button management
         if msg:
             context.user_data["last_buttons_msg_id"] = msg.message_id
         context.user_data["overwrite"] = False
@@ -270,7 +273,7 @@ async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error(f"Failed to send route information: {str(e)}")
 
-# Handle /festival command
+# Show festival map and information
 async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     route_pic_path = "./resources/festival_map.png"
@@ -280,7 +283,7 @@ async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
     old_msg_id = context.user_data.get("last_buttons_msg_id")
 
     try:
-        # 1. Remove buttons from previous message
+        # Clean up previous menu buttons if they exist
         if old_msg_id:
             try:
                 await retry_on_exception(context.bot.edit_message_reply_markup,
@@ -291,7 +294,7 @@ async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 logger.warning(f"Could not remove old buttons: {e}")
 
-        # 2. Send or edit the message
+        # Send photo with festival information
         logger.info(f"Sending festival information to user {update.effective_user.id} in {lang_code}")
         msg = None
         if update.callback_query:
@@ -311,7 +314,7 @@ async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 reply_markup=markup
             )
 
-        # 3. Track the new message ID
+        # Track message ID for button management
         if msg:
             context.user_data["last_buttons_msg_id"] = msg.message_id
         context.user_data["overwrite"] = False
@@ -319,7 +322,7 @@ async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error(f"Failed to send festival information: {str(e)}")
 
-# Handle /help command
+# Show help information with map
 async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", "ru")  # Default to Russian if not set
     route_pic_path = "./resources/help_map.png"
@@ -329,7 +332,7 @@ async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     old_msg_id = context.user_data.get("last_buttons_msg_id")
 
     try:
-        # 1. Remove buttons from previous message
+        # Clean up previous menu buttons if they exist
         if old_msg_id:
             try:
                 await retry_on_exception(context.bot.edit_message_reply_markup,
@@ -340,7 +343,7 @@ async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 logger.warning(f"Could not remove old buttons: {e}")
 
-        # 2. Send or edit the message
+        # Send photo with help information
         logger.info(f"Sending help information to user {update.effective_user.id} in {lang_code}")
         msg = None
         if update.callback_query:
@@ -360,7 +363,7 @@ async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 reply_markup=markup
             )
 
-        # 3. Track the new message ID
+        # Track message ID for button management
         if msg:
             context.user_data["last_buttons_msg_id"] = msg.message_id
         context.user_data["overwrite"] = False
@@ -368,7 +371,7 @@ async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as e:
         logger.error(f"Failed to send help information: {str(e)}")
 
-# Function to handle photo messages
+# Handle photo messages - currently disabled
 # async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 #     try:
 #         logger.info(f"User {update.effective_user.id} sent a photo")
@@ -394,13 +397,15 @@ async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
 #             logger.error("Failed to send error message for photo handling")
 
 
-# Set up the main function to run the bot
+# Main entry point - configure and start the bot
 def main():
     try:
         logger.info("Starting bot")
+        # Set up persistence to save user data between restarts
         persistence = PicklePersistence(filepath="bot_data.pkl")
         app = ApplicationBuilder().token(BOT_TOKEN).persistence(persistence).build()
 
+        # Register command handlers
         app.add_handler(CommandHandler("start", start))
         app.add_handler(CommandHandler("language", language))
         app.add_handler(CommandHandler("help", send_help))
@@ -408,6 +413,7 @@ def main():
         app.add_handler(CommandHandler("festival", festival))
         # app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
 
+        # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(set_language, pattern=r'^lang_'))
         app.add_handler(CallbackQueryHandler(send_help, pattern=r'help'))
         app.add_handler(CallbackQueryHandler(festival, pattern=r'festival'))
