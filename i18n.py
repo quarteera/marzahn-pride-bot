@@ -107,10 +107,30 @@ translations = {
         "uk": "Фестиваль"
     },
     "help_message": {
-        "en": "Help",
-        "de": "Hilfe",
-        "ru": "Помощь",
-        "uk": "Допомога"
+        "en": ("<b>Help and Safety</b>\n\n"
+               "Here is the map with toilets, water sources, and first aid stations.\n\n"
+               "Emergency numbers in Germany:\n"
+               "<b>112</b> — Fire and ambulance\n"
+               "<b>110</b> — Police\n\n"
+               "If you need help, approach a police officer or someone in a yellow vest."),
+        "de": ("<b>Hilfe und Sicherheit</b>\n\n"
+               "Hier ist der Plan mit Toiletten, Wasserstellen und Erste-Hilfe-Stationen.\n\n"
+               "Notrufnummern in Deutschland:\n"
+               "<b>112</b> — Feuerwehr und Rettungsdienst\n"
+               "<b>110</b> — Polizei\n\n"
+               "Wenn du Hilfe brauchst, wende dich an eine Polizistin, einen Polizisten oder an eine Person mit gelber Weste."),
+        "ru": ("<b>Помощь и безопасность</b>\n\n"
+               "Вот схема с туалетами, источниками воды и пунктами первой помощи.\n\n"
+               "Номера экстренных служб в Германии:\n"
+               "<b>112</b> — Пожарная и скорая помощь\n"
+               "<b>110</b> — Полиция\n\n"
+               "Если тебе нужна помощь, обратись к полицейскому или к человеку в жёлтой жилетке."),
+        "uk": ("<b>Допомога та безпека</b>\n\n"
+               "Ось мапа з туалетами, джерелами води та пунктами першої допомоги.\n\n"
+               "Номери екстрених служб у Німеччині:\n"
+               "<b>112</b> — Пожежна та швидка допомога\n"
+               "<b>110</b> — Поліція\n\n"
+               "Якщо тобі потрібна допомога, звернись до поліцейського або до людини у жовтому жилеті.")
     },
     "route_button":{
         "en": "🗺 Route",
