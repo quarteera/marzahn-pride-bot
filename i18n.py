@@ -12,10 +12,18 @@ translations = {
         "uk": "Будь ласка, виберіть свою мову:"
     },
     "description_message": {
-        "en": "Description",
-        "de": "Beschreibung",
-        "ru": "Описание",
-        "uk": "Опис"
+        "en": (
+            "<b>This bot will help you stay up to date with everything related to Marzahn Pride 2025:</> the program, the route, safety information, and important updates.\n\n"
+            "Marzahn Pride is a space of solidarity, acceptance, and dialogue. We take to the streets for the freedom to be ourselves and for a world where everyone has a place. Join us!"),
+        "de": (
+            "<b>Dieser Bot hilft dir, über alles rund um den Marzahn Pride 2025 auf dem Laufenden zu bleiben:</b> Programm, Route, Sicherheit und wichtige Updates.\n\n"
+            "Der Pride in Marzahn ist ein Ort der Solidarität, Akzeptanz und des Dialogs. Wir gehen auf die Straße für die Freiheit, wir selbst zu sein, und für eine Welt, in der alle ihren Platz haben. Mach mit!"),
+        "ru": (
+            "<b>Этот бот поможет тебе быть в курсе всего, что связано с Марцан Прайдом 2025:</b> программа, маршрут, безопасность и важные обновления.\n\n"
+            "Прайд в Марцане — это пространство солидарности, принятия и диалога. Мы выходим на улицы ради свободы быть собой и ради мира, где есть место каждому. Присоединяйся!"),
+        "uk": (
+            "<b>Цей бот допоможе тобі бути в курсі всього, що стосується Прайду в Марцані 2025:</b> програма, маршрут, безпека та важливі оновлення.\n\n"
+            "Прайд у Марцані — це простір солідарності, прийняття та діалогу. Ми виходимо на вулиці за свободу бути собою та за світ, у якому є місце для кожного. Приєднуйся!")
     },
     "route_message":{
         "de": (
