@@ -179,5 +179,17 @@ translations = {
         "de": "🚫 Der Bot ist vorübergehend nicht verfügbar.",
         "ru": "🚫 Бот временно недоступен.",
         "uk": "🚫 Бот тимчасово недоступний."
+    },
+"frame_request_message":{
+        "en": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
+        "de": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
+        "ru": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
+        "uk": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!"
+    },
+"frame_response_message":{
+        "en": "Here is your custom profile picture!",
+        "de": "Here is your custom profile picture!",
+        "ru": "Here is your custom profile picture!",
+        "uk": "Here is your custom profile picture!"
     }
 }
