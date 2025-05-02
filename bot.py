@@ -1,396 +1,415 @@
+"""
+Marzahn Festival Bot - Refactored with Class Structure
+"""
 from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
-    MessageHandler,
+#    MessageHandler,
     ContextTypes,
-    filters,
+#    filters,
     PicklePersistence,
     CallbackQueryHandler
 )
 from dotenv import load_dotenv
 import os
 import asyncio
-from datetime import datetime
+#from datetime import datetime
 from i18n import translations
 import socket
 from aiohttp import ClientError
 from mylogger import logger, config_logger
 from functools import wraps
-from add_frame import add_custom_frame, UnsupportedImageError
-
-ENABLE_SHUTDOWN = True
+#from add_frame import add_custom_frame, UnsupportedImageError
 
 # Load environment variables from secrets file
 load_dotenv(dotenv_path="./resources/secrets.env")
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
 
-admin_ids_raw = os.getenv("ADMIN_IDS", "")
-ADMIN_IDS = set(map(int, admin_ids_raw.split(",")))
+class AdminAuthenticator:
+    """Class for handling admin authentication and access control"""
 
-DEFAULT_LANGUAGE = "en"
+    def __init__(self, admin_ids, enable_shutdown=True):
+        self.admin_ids = admin_ids
+        self.enable_shutdown = enable_shutdown
 
-config_logger()
+    def check_admin(self, handler_func):
+        """Decorator to check if user is admin before executing handler"""
 
+        @wraps(handler_func)
+        async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
+            user_id = update.effective_user.id
+            lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
 
-def check_admin(handler_func):
-    @wraps(handler_func)
-    async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
-        user_id = update.effective_user.id
-        lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-
-        if ENABLE_SHUTDOWN and user_id not in ADMIN_IDS:
-            try:
-                if update.message:
-                    await update.message.reply_text(translations["shutdown"][lang_code])
-                elif update.callback_query:
-                    await update.callback_query.answer(translations["shutdown"][lang_code], show_alert=True)
-            except Exception as e:
-                print(f"Failed to notify user {user_id}: {e}")
-            return None  # Don't call the actual function
-        else:
-            return await handler_func(update, context, *args, **kwargs)
-
-    return wrapper
-
-
-# Decorator to retry network operations with exponential backoff
-async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
-    for attempt in range(max_retries):
-        try:
-            return await func(*args, **kwargs)
-        except (asyncio.TimeoutError, ClientError, socket.gaierror, OSError) as e:
-            # Handle network-related errors with retry
-            if attempt < max_retries - 1:
-                wait_time = delay * (2 ** attempt)
-                logger.warning(
-                    f"Network-related error in {func.__name__}: {str(e)}. Retrying in {wait_time}s (attempt {attempt + 1}/{max_retries})"
-                )
-                await asyncio.sleep(wait_time)
+            if self.enable_shutdown and user_id not in self.admin_ids:
+                try:
+                    if update.message:
+                        await update.message.reply_text(translations["shutdown"][lang_code])
+                    elif update.callback_query:
+                        await update.callback_query.answer(translations["shutdown"][lang_code], show_alert=True)
+                except Exception as e:
+                    logger.error(f"Failed to notify user {user_id}: {e}")
+                return None  # Don't call the actual function
             else:
-                logger.error(f"Failed to execute {func.__name__} after {max_retries} attempts: {str(e)}")
-                raise
-        except Exception as e:
-            # Non-network errors are not retried
-            logger.error(f"Non-retriable error in {func.__name__}: {str(e)}")
-            raise
-    return None
+                return await handler_func(update, context, *args, **kwargs)
+
+        return wrapper
 
 
-# Generate main menu with buttons based on user language
-def main_menu(lang_code):
-    menu = [
-        [InlineKeyboardButton(translations["help_button"][lang_code], callback_data=f'help')],
-        # [InlineKeyboardButton(translations["festival_button"][lang_code], callback_data=f'festival'),
-        [InlineKeyboardButton(translations["route_button"][lang_code], callback_data=f'route')],
-        [InlineKeyboardButton(translations["description_button"][lang_code], callback_data=f'description'),
-         InlineKeyboardButton(translations["language_button"][lang_code], callback_data=f'language')],
-        [InlineKeyboardButton(translations["donate_button"][lang_code],
-                              url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
-    ]
-    return InlineKeyboardMarkup(menu)
+class NetworkRetry:
+    """Class for handling network retry logic"""
 
-
-# Display language selection menu
-async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
-    # Create language selection buttons
-    keyboard = [
-        [InlineKeyboardButton(translations["language_menu_button"]["en"],
-                              callback_data=f'lang_en{"_start" if from_start else ""}')],
-        [InlineKeyboardButton(translations["language_menu_button"]["de"],
-                              callback_data=f'lang_de{"_start" if from_start else ""}')],
-        [InlineKeyboardButton(translations["language_menu_button"]["ru"],
-                              callback_data=f'lang_ru{"_start" if from_start else ""}')],
-        [InlineKeyboardButton(translations["language_menu_button"]["uk"],
-                              callback_data=f'lang_uk{"_start" if from_start else ""}')],
-    ]
-    await send_message(update, context, "language_menu_message", markup=InlineKeyboardMarkup(keyboard), new_overwrite=True,
-                       new_state="menu")
-
-
-# Process language selection from buttons
-@check_admin
-async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    try:
-        logger.info(f"User {update.effective_user.id} selecting language")
-        await retry_on_exception(query.answer)
-
-        callback_data = query.data
-        from_start = "_start" in callback_data
-
-        # Extract language code from callback data
-        lang_code = callback_data.replace("lang_", "").replace("_start", "")
-        context.user_data["lang"] = lang_code
-        logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
-
-        # Update or send message based on context
-        if from_start:
-            await send_message(update, context, "language_chosen_message", markup=None, new_overwrite=False,
-                               new_state="menu", filepath=None)
-            await send_message(update, context, "description_message", markup=main_menu(lang_code), new_overwrite=True,
-                               new_state="menu", filepath=None)
-        else:
-            await send_message(update, context, "language_chosen_message", markup=main_menu(lang_code), new_overwrite=True,
-                               new_state="menu", filepath=None)
-    except Exception as e:
-        logger.error(f"Failed to set language: {str(e)}")
-
-
-# Send bot description
-@check_admin
-async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    await send_message(update, context, "description_message", markup=main_menu(lang_code), new_overwrite=True,
-                       new_state="menu", filepath="./resources/marzahn-route-map.jpg")
-
-
-# Handle start command - entry point for new users
-@check_admin
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    logger.info(f"User {update.effective_user.id} started the bot")
-    # Check if user has a language preference already
-    if context.user_data.get("lang"):
-        # User already has a language, send description directly
-        await description(update, context)
-    else:
-        # New user, send language picker first
-        await send_language_menu(update, context, from_start=True)
-
-
-# Handle language command - allows changing language preference
-@check_admin
-async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    logger.info(f"User {update.effective_user.id} requested language menu")
-    await send_language_menu(update, context)
-
-
-# Show route map and information
-@check_admin
-async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    await send_message(update, context, "route_message", markup=main_menu(lang_code), new_overwrite=False,
-                       new_state="menu", filepath="./resources/marzahn-route-map.jpg")
-
-
-# Show festival map and information
-@check_admin
-async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    await send_message(update, context, "festival_message", markup=main_menu(lang_code), new_overwrite=False,
-                       new_state="menu", filepath="./resources/festival_map.png")
-
-
-# Show help information with map
-@check_admin
-async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    await send_message(update, context, "help_message", markup=main_menu(lang_code), new_overwrite=False,
-                       new_state="menu", filepath="./resources/help_map.png")
-
-
-# Handle photo messages
-# @check_admin
-# async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
-#     msg = update.message
-#     logger.info(f"User {update.effective_user.id} sent a photo")
-#     state = context.user_data.get("state", "menu")
-#     if state == "menu":
-#         # Sorry, bot wasn't expecting photo from you
-#         await description(update, context)
-#         return
-#     elif state == "frame":
-#         if msg.media_group_id:
-#             await frame(update, context)
-#             return
-#         else:
-#             try:
-#                 photo = update.message.photo[-1]  # The highest resolution
-#                 file = await retry_on_exception(photo.get_file)
-#
-#                 # Ensure pictures directory exists
-#                 os.makedirs("pictures", exist_ok=True)
-#
-#                 # Generate timestamped filename
-#                 timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-#                 filename = f"pictures/pic_{timestamp}.jpg"
-#
-#                 # Save the file
-#                 await retry_on_exception(file.download_to_drive, filename)
-#                 logger.info(f"Photo from user {update.effective_user.id} saved as {filename}")
-#
-#                 lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-#
-#                 # Apply frame
-#                 try:
-#                     route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
-#                 except UnsupportedImageError:
-#
-#                 logger.info(f"Photo from user {update.effective_user.id} with applied frame saved as {route_pic_path}")
-#
-#                 caption = translations["frame_response_message"][lang_code]
-#                 markup = main_menu(lang_code)
-#                 chat_id = update.effective_chat.id
-#                 old_msg_id = context.user_data.get("last_buttons_msg_id")
-#
-#                 try:
-#                     # Clean up previous menu buttons if they exist
-#                     if old_msg_id:
-#                         try:
-#                             await retry_on_exception(context.bot.edit_message_reply_markup,
-#                                                      chat_id=chat_id,
-#                                                      message_id=old_msg_id,
-#                                                      reply_markup=None
-#                                                      )
-#                         except Exception as e:
-#                             logger.warning(f"Could not remove old buttons: {e}")
-#
-#                     # Send photo with help information
-#                     logger.info(f"Sending frame response to user {update.effective_user.id} in {lang_code}")
-#                     msg = None
-#                     if update.callback_query:
-#                         msg = await retry_on_exception(
-#                             update.callback_query.message.reply_photo,
-#                             photo=route_pic_path,
-#                             caption=caption,
-#                             parse_mode="HTML",
-#                             reply_markup=markup
-#                         )
-#                     elif update.message:
-#                         msg = await retry_on_exception(
-#                             update.message.reply_photo,
-#                             photo=route_pic_path,
-#                             caption=caption,
-#                             parse_mode="HTML",
-#                             reply_markup=markup
-#                         )
-#
-#                     # Track message ID for button management
-#                     if msg:
-#                         context.user_data["last_buttons_msg_id"] = msg.message_id
-#                     context.user_data["overwrite"] = False
-#                     context.user_data["state"] = "menu"
-#
-#                 except Exception as e:
-#                     logger.error(f"Failed to send frame response: {str(e)}")
-#             except Exception as e:
-#                 logger.error(f"Failed to handle photo: {str(e)}")
-#                 try:
-#                     await update.message.reply_text("Sorry, I couldn't save your photo. Please try again later.")
-#                 except Exception as ex:
-#                     logger.error(f"Failed to send error message for photo handling: {str(ex)}")
-#     elif state == "website":
-#         placeholder = 2
-#     else:
-#         logger.error(f"Unknown state: {state}")
-#         return
-
-
-# Handle /frame command
-@check_admin
-async def frame(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await send_message(update, context, "frame_request_message", markup=None, new_overwrite=True,
-                       new_state="frame", filepath=None)
-
-async def send_message(update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag, markup=None,
-                       new_overwrite=False, new_state="menu", filepath=None):
-    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    message_text = translations[message_tag][lang_code]
-    overwrite = context.user_data.get("overwrite", False)
-
-    chat_id = update.effective_chat.id
-    old_msg_id = context.user_data.get("last_buttons_msg_id")
-
-    try:
-        # Clean up previous menu buttons if they exist
-        if old_msg_id:
+    # noinspection PyTypeChecker
+    @staticmethod
+    async def retry_on_exception(func, *args, max_retries=3, delay=2, **kwargs):
+        """Retry network operations with exponential backoff"""
+        for attempt in range(max_retries):
             try:
-                await retry_on_exception(context.bot.edit_message_reply_markup,
-                                         chat_id=chat_id,
-                                         message_id=old_msg_id,
-                                         reply_markup=None
-                                         )
-            except Exception as e:
-                logger.warning(f"Could not remove old buttons: {e}")
-
-        # Send or edit message based on context
-        logger.info(f"Sending {message_tag} to user {update.effective_user.id} in {lang_code}")
-        if filepath is None:
-            if update.callback_query:
-                if overwrite:
-                    msg = await retry_on_exception(update.callback_query.edit_message_text, message_text,
-                                                   reply_markup=markup, parse_mode="HTML")
+                return await func(*args, **kwargs)
+            except (asyncio.TimeoutError, ClientError, socket.gaierror, OSError) as e:
+                # Handle network-related errors with retry
+                if attempt < max_retries - 1:
+                    wait_time = delay * (2 ** attempt)
+                    logger.warning(
+                        f"Network-related error in {func.__name__}: {str(e)}. Retrying in {wait_time}s (attempt {attempt + 1}/{max_retries})"
+                    )
+                    await asyncio.sleep(wait_time)
                 else:
-                    msg = await retry_on_exception(update.callback_query.message.reply_text, text=message_text,
-                                                   reply_markup=markup, parse_mode="HTML")
-            elif update.message:
-                msg = await retry_on_exception(update.message.reply_text, message_text, reply_markup=markup,
-                                               parse_mode="HTML")
+                    logger.error(f"Failed to execute {func.__name__} after {max_retries} attempts: {str(e)}")
+                    raise
+            except Exception as e:
+                # Non-network errors are not retried
+                logger.error(f"Non-retriable error in {func.__name__}: {str(e)}")
+                raise
+        return None
+
+
+class BotConfig:
+    """Class for storing bot configuration"""
+
+    # Load from environment variables
+    BOT_TOKEN = os.getenv("BOT_TOKEN")
+
+    admin_ids_raw = os.getenv("ADMIN_IDS", "")
+    ADMIN_IDS = set(map(int, admin_ids_raw.split(",")))
+
+    DEFAULT_LANGUAGE = "en"
+    ENABLE_SHUTDOWN = True
+
+
+class UIBuilder:
+    """Class for building UI elements like menus and keyboards"""
+
+    @staticmethod
+    def main_menu(lang_code):
+        """Generate main menu with buttons based on user language"""
+        menu = [
+            [InlineKeyboardButton(translations["help_button"][lang_code], callback_data=f'help')],
+            # [InlineKeyboardButton(translations["festival_button"][lang_code], callback_data=f'festival'),
+            [InlineKeyboardButton(translations["route_button"][lang_code], callback_data=f'route')],
+            [InlineKeyboardButton(translations["description_button"][lang_code], callback_data=f'description'),
+             InlineKeyboardButton(translations["language_button"][lang_code], callback_data=f'language')],
+            [InlineKeyboardButton(translations["donate_button"][lang_code],
+                                  url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
+        ]
+        return InlineKeyboardMarkup(menu)
+
+    @staticmethod
+    def language_menu(from_start=False):
+        """Create language selection buttons"""
+        keyboard = [
+            [InlineKeyboardButton(translations["language_menu_button"]["en"],
+                                  callback_data=f'lang_en{"_start" if from_start else ""}')],
+            [InlineKeyboardButton(translations["language_menu_button"]["de"],
+                                  callback_data=f'lang_de{"_start" if from_start else ""}')],
+            [InlineKeyboardButton(translations["language_menu_button"]["ru"],
+                                  callback_data=f'lang_ru{"_start" if from_start else ""}')],
+            [InlineKeyboardButton(translations["language_menu_button"]["uk"],
+                                  callback_data=f'lang_uk{"_start" if from_start else ""}')],
+        ]
+        return InlineKeyboardMarkup(keyboard)
+
+
+class MessageSender:
+    """Class for handling message sending and editing logic"""
+
+    def __init__(self, network_retry):
+        self.network_retry = network_retry
+
+    async def send_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag,
+                           markup=None, new_overwrite=False, new_state="menu", filepath=None):
+        """Send or edit messages with proper error handling and button management"""
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        message_text = translations[message_tag][lang_code]
+        overwrite = context.user_data.get("overwrite", False)
+
+        chat_id = update.effective_chat.id
+        old_msg_id = context.user_data.get("last_buttons_msg_id",None)
+
+        try:
+            # Clean up previous menu buttons if they exist
+            if old_msg_id:
+                try:
+                    await self.network_retry.retry_on_exception(
+                        context.bot.edit_message_reply_markup,
+                        chat_id=chat_id,
+                        message_id=old_msg_id,
+                        reply_markup=None
+                    )
+                except Exception as e:
+                    logger.warning(f"Could not remove old buttons: {e}")
+
+            # Send or edit message based on context
+            logger.info(f"Sending {message_tag} to user {update.effective_user.id} in {lang_code}")
+            if filepath is None:
+                if update.callback_query:
+                    if overwrite:
+                        msg = await self.network_retry.retry_on_exception(
+                            update.callback_query.edit_message_text,
+                            message_text,
+                            reply_markup=markup,
+                            parse_mode="HTML"
+                        )
+                    else:
+                        msg = await self.network_retry.retry_on_exception(
+                            update.callback_query.message.reply_text,
+                            text=message_text,
+                            reply_markup=markup,
+                            parse_mode="HTML"
+                        )
+                elif update.message:
+                    msg = await self.network_retry.retry_on_exception(
+                        update.message.reply_text,
+                        message_text,
+                        reply_markup=markup,
+                        parse_mode="HTML"
+                    )
+                else:
+                    logger.warning(
+                        f"Failed to send {message_tag}: both update.callback_query and update.message are None")
+                    return
             else:
-                logger.warning(f"Failed to send {message_tag}: both update.callback_query and update.message are None")
-                return
+                if update.callback_query:
+                    msg = await self.network_retry.retry_on_exception(
+                        update.callback_query.message.reply_photo,
+                        photo=filepath,
+                        caption=message_text,
+                        parse_mode="HTML",
+                        reply_markup=markup
+                    )
+                elif update.message:
+                    msg = await self.network_retry.retry_on_exception(
+                        update.message.reply_photo,
+                        photo=filepath,
+                        caption=message_text,
+                        parse_mode="HTML",
+                        reply_markup=markup
+                    )
+                else:
+                    logger.warning(
+                        f"Failed to send {message_tag}: both update.callback_query and update.message are None")
+                    return
+
+            # Track message ID for button management
+            if msg and markup:
+                context.user_data["last_buttons_msg_id"] = msg.message_id
+            context.user_data["overwrite"] = new_overwrite
+            context.user_data["state"] = new_state
+        except Exception as e:
+            logger.error(f"Failed to send {message_tag}: {str(e)}")
+
+
+class CommandHandlers:
+    """Class for handling bot commands and callbacks"""
+
+    def __init__(self, admin_authenticator, message_sender, ui_builder):
+        self.admin_authenticator = admin_authenticator
+        self.message_sender = message_sender
+        self.ui_builder = ui_builder
+
+        # Apply admin check decorator to all command handlers
+        self.start = self.admin_authenticator.check_admin(self._start)
+        self.language = self.admin_authenticator.check_admin(self._language)
+        self.set_language = self.admin_authenticator.check_admin(self._set_language)
+        self.description = self.admin_authenticator.check_admin(self._description)
+        self.route = self.admin_authenticator.check_admin(self._route)
+        self.festival = self.admin_authenticator.check_admin(self._festival)
+        self.send_help = self.admin_authenticator.check_admin(self._send_help)
+        self.frame = self.admin_authenticator.check_admin(self._frame)
+
+    async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle start command - entry point for new users"""
+        logger.info(f"User {update.effective_user.id} started the bot")
+        # Check if user has a language preference already
+        if context.user_data.get("lang"):
+            # User already has a language, send description directly
+            await self._description(update, context)
         else:
-            if update.callback_query:
-                msg = await retry_on_exception(
-                    update.callback_query.message.reply_photo,
-                    photo=filepath,
-                    caption=message_text,
-                    parse_mode="HTML",
-                    reply_markup=markup
+            # New user, send language picker first
+            await self._send_language_menu(update, context, from_start=True)
+
+    async def _send_language_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
+        """Display language selection menu"""
+        markup = self.ui_builder.language_menu(from_start)
+        await self.message_sender.send_message(
+            update, context, "language_menu_message",
+            markup=markup, new_overwrite=True, new_state="menu"
+        )
+
+    async def _language(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle language command - allows changing language preference"""
+        logger.info(f"User {update.effective_user.id} requested language menu")
+        await self._send_language_menu(update, context)
+
+    async def _set_language(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Process language selection from buttons"""
+        query = update.callback_query
+        try:
+            logger.info(f"User {update.effective_user.id} selecting language")
+            await NetworkRetry.retry_on_exception(query.answer)
+
+            callback_data = query.data
+            from_start = "_start" in callback_data
+
+            # Extract language code from callback data
+            lang_code = callback_data.replace("lang_", "").replace("_start", "")
+            context.user_data["lang"] = lang_code
+            logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
+
+            # Update or send message based on context
+            if from_start:
+                await self.message_sender.send_message(
+                    update, context, "language_chosen_message",
+                    markup=None, new_overwrite=False, new_state="menu"
                 )
-            elif update.message:
-                msg = await retry_on_exception(
-                    update.message.reply_photo,
-                    photo=filepath,
-                    caption=message_text,
-                    parse_mode="HTML",
-                    reply_markup=markup
+                await self.message_sender.send_message(
+                    update, context, "description_message",
+                    markup=self.ui_builder.main_menu(lang_code),
+                    new_overwrite=True, new_state="menu"
                 )
             else:
-                logger.warning(f"Failed to send {message_tag}: both update.callback_query and update.message are None")
-                return
-        # Track message ID for button management
-        if msg and markup:
-            context.user_data["last_buttons_msg_id"] = msg.message_id
-        context.user_data["overwrite"] = new_overwrite
-        context.user_data["state"] = new_state
-    except Exception as e:
-        logger.error(f"Failed to send {message_tag}: {str(e)}")
+                await self.message_sender.send_message(
+                    update, context, "language_chosen_message",
+                    markup=self.ui_builder.main_menu(lang_code),
+                    new_overwrite=True, new_state="menu"
+                )
+        except Exception as e:
+            logger.error(f"Failed to set language: {str(e)}")
+
+    async def _description(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Send bot description"""
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        await self.message_sender.send_message(
+            update, context, "description_message",
+            markup=self.ui_builder.main_menu(lang_code),
+            new_overwrite=True, new_state="menu")
+
+    async def _route(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show route map and information"""
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        await self.message_sender.send_message(
+            update, context, "route_message",
+            markup=self.ui_builder.main_menu(lang_code),
+            new_overwrite=False, new_state="menu",
+            filepath="./resources/marzahn-route-map.jpg"
+        )
+
+    async def _festival(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show festival map and information"""
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        await self.message_sender.send_message(
+            update, context, "festival_message",
+            markup=self.ui_builder.main_menu(lang_code),
+            new_overwrite=False, new_state="menu",
+            filepath="./resources/festival_map.png"
+        )
+
+    async def _send_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show help information with map"""
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        await self.message_sender.send_message(
+            update, context, "help_message",
+            markup=self.ui_builder.main_menu(lang_code),
+            new_overwrite=False, new_state="menu",
+            filepath="./resources/help_map.png"
+        )
+
+    async def _frame(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /frame command"""
+        await self.message_sender.send_message(
+            update, context, "frame_request_message",
+            markup=None, new_overwrite=True, new_state="frame"
+        )
+
+    # Commented photo handler could be added here too
+    # async def handle_photo(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    #     ...
 
 
-# Main entry point - configure and start the bot
-def main():
-    try:
-        logger.info("Starting bot")
-        # Set up persistence to save user data between restarts
-        persistence = PicklePersistence(filepath="bot_data.pkl")
-        app = ApplicationBuilder().token(BOT_TOKEN).persistence(persistence).build()
+class MarzahnBot:
+    """Main bot class that orchestrates all components"""
 
+    def __init__(self):
+        """Initialize bot components"""
+        config_logger()
+
+        # Initialize components
+        self.network_retry = NetworkRetry()
+        self.admin_authenticator = AdminAuthenticator(
+            BotConfig.ADMIN_IDS,
+            enable_shutdown=BotConfig.ENABLE_SHUTDOWN
+        )
+        self.ui_builder = UIBuilder()
+        self.message_sender = MessageSender(self.network_retry)
+        self.command_handlers = CommandHandlers(
+            self.admin_authenticator,
+            self.message_sender,
+            self.ui_builder
+        )
+
+    def setup_handlers(self, app):
+        """Set up all handlers for the application"""
         # Register command handlers
-        app.add_handler(CommandHandler("start", start))
-        app.add_handler(CommandHandler("language", language))
-        app.add_handler(CommandHandler("help", send_help))
-        app.add_handler(CommandHandler("route", route))
-        app.add_handler(CommandHandler("festival", festival))
-        app.add_handler(CommandHandler("frame", frame))
-        # app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
-        # app.add_handler(MessageHandler(filters.ALL, handle_message))
+        app.add_handler(CommandHandler("start", self.command_handlers.start))
+        app.add_handler(CommandHandler("language", self.command_handlers.language))
+        app.add_handler(CommandHandler("help", self.command_handlers.send_help))
+        app.add_handler(CommandHandler("route", self.command_handlers.route))
+        app.add_handler(CommandHandler("festival", self.command_handlers.festival))
+        app.add_handler(CommandHandler("frame", self.command_handlers.frame))
+        # app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
+        # app.add_handler(MessageHandler(filters.ALL, self.command_handlers.handle_message))
 
         # Register callback query handlers for menu buttons
-        app.add_handler(CallbackQueryHandler(set_language, pattern=r'^lang_'))
-        app.add_handler(CallbackQueryHandler(send_help, pattern=r'help'))
-        app.add_handler(CallbackQueryHandler(festival, pattern=r'festival'))
-        app.add_handler(CallbackQueryHandler(route, pattern=r'route'))
-        app.add_handler(CallbackQueryHandler(description, pattern=r'description'))
-        app.add_handler(CallbackQueryHandler(language, pattern=r'language'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.send_help, pattern=r'help'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.festival, pattern=r'festival'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.route, pattern=r'route'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.description, pattern=r'description'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.language, pattern=r'language'))
 
-        logger.info("Bot is running...")
-        print("Bot is running...")
-        app.run_polling()
-    except Exception as e:
-        logger.critical(f"Bot crashed: {str(e)}")
-        raise
+    def run(self):
+        """Start the bot"""
+        try:
+            logger.info("Starting bot")
+            # Set up persistence to save user data between restarts
+            persistence = PicklePersistence(filepath="bot_data.pkl")
+            app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).persistence(persistence).build()
+
+            # Set up handlers
+            self.setup_handlers(app)
+
+            logger.info("Bot is running...")
+            print("Bot is running...")
+            app.run_polling()
+        except Exception as e:
+            logger.critical(f"Bot crashed: {str(e)}")
+            raise
+
+
+def main():
+    """Main entry point"""
+    bot = MarzahnBot()
+    bot.run()
 
 
 if __name__ == "__main__":
