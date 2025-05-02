@@ -17,6 +17,7 @@ import socket
 from aiohttp import ClientError
 from mylogger import logger, config_logger
 from functools import wraps
+from add_frame import add_custom_frame, UnsupportedImageError
 
 ENABLE_SHUTDOWN = True
 
@@ -50,6 +51,7 @@ def check_admin(handler_func):
             return None  # Don't call the actual function
         else:
             return await handler_func(update, context, *args, **kwargs)
+
     return wrapper
 
 

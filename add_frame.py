@@ -22,7 +22,7 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=(200, 200
         raise UnsupportedImageError(f"Image is too small (min: {min_size[0]}x{min_size[1]} px)")
 
     # Load frame image
-    frame_path = os.path.join("frames", f"frame_{lang_code.lower()}.png")
+    frame_path = os.path.join("resources/frames", f"frame_{lang_code.lower()}.png")
     if not os.path.isfile(frame_path):
         raise FileNotFoundError(f"No frame available for language code '{lang_code}'")
 
