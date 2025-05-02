@@ -103,48 +103,8 @@ async def send_language_menu(update: Update, context: ContextTypes.DEFAULT_TYPE,
         [InlineKeyboardButton(translations["language_menu_button"]["uk"],
                               callback_data=f'lang_uk{"_start" if from_start else ""}')],
     ]
-    markup = InlineKeyboardMarkup(keyboard)
-    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    message_text = translations["language_menu_message"][lang_code]
-    overwrite = context.user_data.get("overwrite", False)
-
-    chat_id = update.effective_chat.id
-    old_msg_id = context.user_data.get("last_buttons_msg_id")
-
-    try:
-        # Clean up previous menu buttons if they exist
-        if old_msg_id:
-            try:
-                await retry_on_exception(context.bot.edit_message_reply_markup,
-                                         chat_id=chat_id,
-                                         message_id=old_msg_id,
-                                         reply_markup=None
-                                         )
-            except Exception as e:
-                logger.warning(f"Could not remove old buttons: {e}")
-
-        # Send new menu message based on context
-        logger.info(f"Sending language menu to user {update.effective_user.id} in {lang_code}")
-        if update.callback_query:
-            if overwrite:
-                msg = await retry_on_exception(update.callback_query.edit_message_text, message_text,
-                                               reply_markup=markup)
-            else:
-                msg = await retry_on_exception(update.callback_query.message.reply_text, message_text,
-                                               reply_markup=markup)
-        elif update.message:
-            msg = await retry_on_exception(update.message.reply_text, message_text, reply_markup=markup)
-        else:
-            logger.warning(f"Failed to send language menu: both update.callback_query and update.message are None")
-            return
-
-        # Store message ID for future button management
-        if msg:
-            context.user_data["last_buttons_msg_id"] = msg.message_id
-        context.user_data["overwrite"] = True
-
-    except Exception as e:
-        logger.error(f"Failed to send language menu: {str(e)}")
+    await send_message(update, context, "language_menu_message", markup=InlineKeyboardMarkup(keyboard), new_overwrite=True,
+                       new_state="menu")
 
 
 # Process language selection from buttons
@@ -163,40 +123,15 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["lang"] = lang_code
         logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
 
-        markup = main_menu(lang_code)
-        message_text = translations["language_chosen_message"][lang_code]
-
-        chat_id = update.effective_chat.id
-        old_msg_id = context.user_data.get("last_buttons_msg_id")
-
-        # Clean up previous menu buttons if they exist
-        if old_msg_id:
-            try:
-                await retry_on_exception(context.bot.edit_message_reply_markup,
-                                         chat_id=chat_id,
-                                         message_id=old_msg_id,
-                                         reply_markup=None
-                                         )
-            except Exception as e:
-                logger.warning(f"Could not remove old buttons: {e}")
-
         # Update or send message based on context
         if from_start:
-            markup = None
-        msg = await retry_on_exception(query.edit_message_text, message_text, reply_markup=markup)
-
-        # Track message IDs for button management
-        if msg and not from_start:
-            context.user_data["last_buttons_msg_id"] = msg.message_id
+            await send_message(update, context, "language_chosen_message", markup=None, new_overwrite=False,
+                               new_state="menu", filepath=None)
+            await send_message(update, context, "description_message", markup=main_menu(lang_code), new_overwrite=True,
+                               new_state="menu", filepath=None)
         else:
-            context.user_data["last_buttons_msg_id"] = None
-
-        context.user_data["overwrite"] = False
-
-        # If this was triggered from start command, continue to description
-        if from_start:
-            await description(update, context)
-
+            await send_message(update, context, "language_chosen_message", markup=main_menu(lang_code), new_overwrite=True,
+                               new_state="menu", filepath=None)
     except Exception as e:
         logger.error(f"Failed to set language: {str(e)}")
 
@@ -205,48 +140,8 @@ async def set_language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 @check_admin
 async def description(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    message_text = translations["description_message"][lang_code]
-    markup = main_menu(lang_code)
-    overwrite = context.user_data.get("overwrite", False)
-
-    chat_id = update.effective_chat.id
-    old_msg_id = context.user_data.get("last_buttons_msg_id")
-
-    try:
-        # Clean up previous menu buttons if they exist
-        if old_msg_id:
-            try:
-                await retry_on_exception(context.bot.edit_message_reply_markup,
-                                         chat_id=chat_id,
-                                         message_id=old_msg_id,
-                                         reply_markup=None
-                                         )
-            except Exception as e:
-                logger.warning(f"Could not remove old buttons: {e}")
-
-        # Send or edit message based on context
-        logger.info(f"Sending description to user {update.effective_user.id} in {lang_code}")
-        if update.callback_query:
-            if overwrite:
-                msg = await retry_on_exception(update.callback_query.edit_message_text, message_text,
-                                               reply_markup=markup, parse_mode="HTML")
-            else:
-                msg = await retry_on_exception(update.callback_query.message.reply_text, text=message_text,
-                                               reply_markup=markup, parse_mode="HTML")
-        elif update.message:
-            msg = await retry_on_exception(update.message.reply_text, message_text, reply_markup=markup,
-                                           parse_mode="HTML")
-        else:
-            logger.warning(f"Failed to send description: both update.callback_query and update.message are None")
-            return
-
-        # Track message ID for button management
-        if msg:
-            context.user_data["last_buttons_msg_id"] = msg.message_id
-        context.user_data["overwrite"] = True
-
-    except Exception as e:
-        logger.error(f"Failed to send description: {str(e)}")
+    await send_message(update, context, "description_message", markup=main_menu(lang_code), new_overwrite=True,
+                       new_state="menu", filepath="./resources/marzahn-route-map.jpg")
 
 
 # Handle start command - entry point for new users
@@ -273,111 +168,135 @@ async def language(update: Update, context: ContextTypes.DEFAULT_TYPE):
 @check_admin
 async def route(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    route_pic_path = "./resources/marzahn-route-map.jpg"
-    caption = translations["route_message"][lang_code]
-    markup = main_menu(lang_code)
-    chat_id = update.effective_chat.id
-    old_msg_id = context.user_data.get("last_buttons_msg_id")
-
-    try:
-        # Clean up previous menu buttons if they exist
-        if old_msg_id:
-            try:
-                await retry_on_exception(context.bot.edit_message_reply_markup,
-                                         chat_id=chat_id,
-                                         message_id=old_msg_id,
-                                         reply_markup=None
-                                         )
-            except Exception as e:
-                logger.warning(f"Could not remove old buttons: {e}")
-
-        # Send photo with route information
-        logger.info(f"Sending route information to user {update.effective_user.id} in {lang_code}")
-        msg = None
-        if update.callback_query:
-            msg = await retry_on_exception(
-                update.callback_query.message.reply_photo,
-                photo=route_pic_path,
-                caption=caption,
-                parse_mode="HTML",
-                reply_markup=markup
-            )
-        elif update.message:
-            msg = await retry_on_exception(
-                update.message.reply_photo,
-                photo=route_pic_path,
-                caption=caption,
-                parse_mode="HTML",
-                reply_markup=markup
-            )
-
-        # Track message ID for button management
-        if msg:
-            context.user_data["last_buttons_msg_id"] = msg.message_id
-        context.user_data["overwrite"] = False
-
-    except Exception as e:
-        logger.error(f"Failed to send route information: {str(e)}")
+    await send_message(update, context, "route_message", markup=main_menu(lang_code), new_overwrite=False,
+                       new_state="menu", filepath="./resources/marzahn-route-map.jpg")
 
 
 # Show festival map and information
 @check_admin
 async def festival(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    route_pic_path = "./resources/festival_map.png"
-    caption = translations["festival_message"][lang_code]
-    markup = main_menu(lang_code)
-    chat_id = update.effective_chat.id
-    old_msg_id = context.user_data.get("last_buttons_msg_id")
-
-    try:
-        # Clean up previous menu buttons if they exist
-        if old_msg_id:
-            try:
-                await retry_on_exception(context.bot.edit_message_reply_markup,
-                                         chat_id=chat_id,
-                                         message_id=old_msg_id,
-                                         reply_markup=None
-                                         )
-            except Exception as e:
-                logger.warning(f"Could not remove old buttons: {e}")
-
-        # Send photo with festival information
-        logger.info(f"Sending festival information to user {update.effective_user.id} in {lang_code}")
-        msg = None
-        if update.callback_query:
-            msg = await retry_on_exception(
-                update.callback_query.message.reply_photo,
-                photo=route_pic_path,
-                caption=caption,
-                parse_mode="HTML",
-                reply_markup=markup
-            )
-        elif update.message:
-            msg = await retry_on_exception(
-                update.message.reply_photo,
-                photo=route_pic_path,
-                caption=caption,
-                parse_mode="HTML",
-                reply_markup=markup
-            )
-
-        # Track message ID for button management
-        if msg:
-            context.user_data["last_buttons_msg_id"] = msg.message_id
-        context.user_data["overwrite"] = False
-
-    except Exception as e:
-        logger.error(f"Failed to send festival information: {str(e)}")
+    await send_message(update, context, "festival_message", markup=main_menu(lang_code), new_overwrite=False,
+                       new_state="menu", filepath="./resources/festival_map.png")
 
 
 # Show help information with map
 @check_admin
 async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
-    route_pic_path = "./resources/help_map.png"
-    caption = translations["help_message"][lang_code]
-    markup = main_menu(lang_code)
+    await send_message(update, context, "help_message", markup=main_menu(lang_code), new_overwrite=False,
+                       new_state="menu", filepath="./resources/help_map.png")
+
+
+# Handle photo messages
+# @check_admin
+# async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+#     msg = update.message
+#     logger.info(f"User {update.effective_user.id} sent a photo")
+#     state = context.user_data.get("state", "menu")
+#     if state == "menu":
+#         # Sorry, bot wasn't expecting photo from you
+#         await description(update, context)
+#         return
+#     elif state == "frame":
+#         if msg.media_group_id:
+#             await frame(update, context)
+#             return
+#         else:
+#             try:
+#                 photo = update.message.photo[-1]  # The highest resolution
+#                 file = await retry_on_exception(photo.get_file)
+#
+#                 # Ensure pictures directory exists
+#                 os.makedirs("pictures", exist_ok=True)
+#
+#                 # Generate timestamped filename
+#                 timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+#                 filename = f"pictures/pic_{timestamp}.jpg"
+#
+#                 # Save the file
+#                 await retry_on_exception(file.download_to_drive, filename)
+#                 logger.info(f"Photo from user {update.effective_user.id} saved as {filename}")
+#
+#                 lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
+#
+#                 # Apply frame
+#                 try:
+#                     route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
+#                 except UnsupportedImageError:
+#
+#                 logger.info(f"Photo from user {update.effective_user.id} with applied frame saved as {route_pic_path}")
+#
+#                 caption = translations["frame_response_message"][lang_code]
+#                 markup = main_menu(lang_code)
+#                 chat_id = update.effective_chat.id
+#                 old_msg_id = context.user_data.get("last_buttons_msg_id")
+#
+#                 try:
+#                     # Clean up previous menu buttons if they exist
+#                     if old_msg_id:
+#                         try:
+#                             await retry_on_exception(context.bot.edit_message_reply_markup,
+#                                                      chat_id=chat_id,
+#                                                      message_id=old_msg_id,
+#                                                      reply_markup=None
+#                                                      )
+#                         except Exception as e:
+#                             logger.warning(f"Could not remove old buttons: {e}")
+#
+#                     # Send photo with help information
+#                     logger.info(f"Sending frame response to user {update.effective_user.id} in {lang_code}")
+#                     msg = None
+#                     if update.callback_query:
+#                         msg = await retry_on_exception(
+#                             update.callback_query.message.reply_photo,
+#                             photo=route_pic_path,
+#                             caption=caption,
+#                             parse_mode="HTML",
+#                             reply_markup=markup
+#                         )
+#                     elif update.message:
+#                         msg = await retry_on_exception(
+#                             update.message.reply_photo,
+#                             photo=route_pic_path,
+#                             caption=caption,
+#                             parse_mode="HTML",
+#                             reply_markup=markup
+#                         )
+#
+#                     # Track message ID for button management
+#                     if msg:
+#                         context.user_data["last_buttons_msg_id"] = msg.message_id
+#                     context.user_data["overwrite"] = False
+#                     context.user_data["state"] = "menu"
+#
+#                 except Exception as e:
+#                     logger.error(f"Failed to send frame response: {str(e)}")
+#             except Exception as e:
+#                 logger.error(f"Failed to handle photo: {str(e)}")
+#                 try:
+#                     await update.message.reply_text("Sorry, I couldn't save your photo. Please try again later.")
+#                 except Exception as ex:
+#                     logger.error(f"Failed to send error message for photo handling: {str(ex)}")
+#     elif state == "website":
+#         placeholder = 2
+#     else:
+#         logger.error(f"Unknown state: {state}")
+#         return
+
+
+# Handle /frame command
+@check_admin
+async def frame(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await send_message(update, context, "frame_request_message", markup=None, new_overwrite=True,
+                       new_state="frame", filepath=None)
+
+async def send_message(update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag, markup=None,
+                       new_overwrite=False, new_state="menu", filepath=None):
+    lang_code = context.user_data.get("lang", DEFAULT_LANGUAGE)
+    message_text = translations[message_tag][lang_code]
+    overwrite = context.user_data.get("overwrite", False)
+
     chat_id = update.effective_chat.id
     old_msg_id = context.user_data.get("last_buttons_msg_id")
 
@@ -393,61 +312,49 @@ async def send_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
             except Exception as e:
                 logger.warning(f"Could not remove old buttons: {e}")
 
-        # Send photo with help information
-        logger.info(f"Sending help information to user {update.effective_user.id} in {lang_code}")
-        msg = None
-        if update.callback_query:
-            msg = await retry_on_exception(
-                update.callback_query.message.reply_photo,
-                photo=route_pic_path,
-                caption=caption,
-                parse_mode="HTML",
-                reply_markup=markup
-            )
-        elif update.message:
-            msg = await retry_on_exception(
-                update.message.reply_photo,
-                photo=route_pic_path,
-                caption=caption,
-                parse_mode="HTML",
-                reply_markup=markup
-            )
-
+        # Send or edit message based on context
+        logger.info(f"Sending {message_tag} to user {update.effective_user.id} in {lang_code}")
+        if filepath is None:
+            if update.callback_query:
+                if overwrite:
+                    msg = await retry_on_exception(update.callback_query.edit_message_text, message_text,
+                                                   reply_markup=markup, parse_mode="HTML")
+                else:
+                    msg = await retry_on_exception(update.callback_query.message.reply_text, text=message_text,
+                                                   reply_markup=markup, parse_mode="HTML")
+            elif update.message:
+                msg = await retry_on_exception(update.message.reply_text, message_text, reply_markup=markup,
+                                               parse_mode="HTML")
+            else:
+                logger.warning(f"Failed to send {message_tag}: both update.callback_query and update.message are None")
+                return
+        else:
+            if update.callback_query:
+                msg = await retry_on_exception(
+                    update.callback_query.message.reply_photo,
+                    photo=filepath,
+                    caption=message_text,
+                    parse_mode="HTML",
+                    reply_markup=markup
+                )
+            elif update.message:
+                msg = await retry_on_exception(
+                    update.message.reply_photo,
+                    photo=filepath,
+                    caption=message_text,
+                    parse_mode="HTML",
+                    reply_markup=markup
+                )
+            else:
+                logger.warning(f"Failed to send {message_tag}: both update.callback_query and update.message are None")
+                return
         # Track message ID for button management
-        if msg:
+        if msg and markup:
             context.user_data["last_buttons_msg_id"] = msg.message_id
-        context.user_data["overwrite"] = False
-
+        context.user_data["overwrite"] = new_overwrite
+        context.user_data["state"] = new_state
     except Exception as e:
-        logger.error(f"Failed to send help information: {str(e)}")
-
-
-# Handle photo messages
-async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    state = context.user_data.get("state", "")
-    try:
-        logger.info(f"User {update.effective_user.id} sent a photo")
-        photo = update.message.photo[-1]  # The highest resolution
-        file = await retry_on_exception(photo.get_file)
-
-        # Ensure pictures directory exists
-        os.makedirs("pictures", exist_ok=True)
-
-        # Generate timestamped filename
-        timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        filename = f"pictures/pic_{timestamp}.jpg"
-
-        # Save the file
-        await retry_on_exception(file.download_to_drive, filename)
-        await retry_on_exception(update.message.reply_text,
-                                 "Your photo has been saved! You can send me new photos at any time!")
-        logger.info(f"Photo from user {update.effective_user.id} saved as {filename}")
-    except Exception as e:
-        logger.error(f"Failed to handle photo: {str(e)}")
-        try:
-            await update.message.reply_text("Sorry, I couldn't save your photo. Please try again later.")
-        except:
-            logger.error("Failed to send error message for photo handling")
+        logger.error(f"Failed to send {message_tag}: {str(e)}")
 
 
 # Main entry point - configure and start the bot
@@ -464,7 +371,9 @@ def main():
         app.add_handler(CommandHandler("help", send_help))
         app.add_handler(CommandHandler("route", route))
         app.add_handler(CommandHandler("festival", festival))
+        app.add_handler(CommandHandler("frame", frame))
         # app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+        # app.add_handler(MessageHandler(filters.ALL, handle_message))
 
         # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(set_language, pattern=r'^lang_'))
