@@ -18,7 +18,7 @@ from aiohttp import ClientError
 from mylogger import logger, config_logger
 from functools import wraps
 
-ENABLE_SHUTDOWN = False
+ENABLE_SHUTDOWN = True
 
 # Load environment variables from secrets file
 load_dotenv(dotenv_path="./resources/secrets.env")
