@@ -39,5 +39,3 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=(200, 200
 
     combined.save(output_path)
     return output_path
-
-add_custom_frame("./resources/logo.jpg","en")
