@@ -541,7 +541,7 @@ class CommandHandlers:
         # Check if there's a text after the command
         if len(parts) < 2:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin without providing a password")
-            self.admin_authenticator.show_shutdown(update, context)
+            await AdminAuthenticator.show_shutdown(update, context)
             return
         # Extract the password
         password = parts[1].strip()
@@ -564,7 +564,7 @@ class CommandHandlers:
                 )
         else:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin with incorrect password")
-            self.admin_authenticator.show_shutdown(update, context)
+            await AdminAuthenticator.show_shutdown(update, context)
         return
 
 
