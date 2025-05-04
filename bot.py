@@ -144,11 +144,12 @@ class MessageSender:
         overwrite = context.user_data.get("overwrite", False)
 
         chat_id = update.effective_chat.id
-        old_msg_id = context.user_data.get("last_buttons_msg_id",None)
+        old_msg_id = context.user_data.get("last_msg_id", None)
+        old_msg_buttons = context.user_data.get("last_msg_buttons", False)
 
         try:
             # Clean up previous menu buttons if they exist
-            if old_msg_id:
+            if old_msg_buttons:
                 try:
                     await self.network_retry.retry_on_exception(
                         context.bot.edit_message_reply_markup,
@@ -211,8 +212,11 @@ class MessageSender:
                     return
 
             # Track message ID for button management
-            if msg and markup:
-                context.user_data["last_buttons_msg_id"] = msg.message_id
+            context.user_data["last_msg_id"] = msg.message_id
+            if markup:
+                context.user_data["last_msg_buttons"] = True
+            else:
+                context.user_data["last_msg_buttons"] = False
             context.user_data["overwrite"] = new_overwrite
             context.user_data["state"] = new_state
         except Exception as e:
