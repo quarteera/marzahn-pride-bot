@@ -516,6 +516,12 @@ class CommandHandlers:
             logger.error(f"Unknown state: {state}")
             return
 
+    async def _random_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        if context.user_data.get("state") == "frame":
+            await self._frame(update, context)
+        else:
+            pass
+
 
 class MarzahnBot:
     """Main bot class that orchestrates all components"""
@@ -550,6 +556,8 @@ class MarzahnBot:
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         # app.add_handler(MessageHandler(filters.ALL, self.command_handlers.handle_message))
 
+        app.add_handler(MessageHandler(filters.ALL,
+                                       self.command_handlers.description))  # handle all not handled messages with the start function
         # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.send_help, pattern=r'help'))
