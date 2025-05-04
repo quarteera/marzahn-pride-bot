@@ -89,6 +89,7 @@ class BotConfig:
     """Class for storing bot configuration"""
     # Load from environment variables
     BOT_TOKEN = os.getenv("BOT_TOKEN")
+    ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
     ADMIN_FILE_PATH = "./resources/admin_ids.json"
     ADMIN_IDS = []  # Will store full admin objects (dictionaries with id and name)
@@ -330,7 +331,7 @@ class CommandHandlers:
         self.festival = self.admin_authenticator.check_shutdown(self._festival)
         self.send_help = self.admin_authenticator.check_shutdown(self._send_help)
         self.frame = self.admin_authenticator.check_shutdown(self._frame)
-        self.random_msg = self.admin_authenticator.check_shutdown(self._random_msg)
+        self.handle_text_msg = self.admin_authenticator.check_shutdown(self._handle_text_msg)
         self.handle_photo = self.admin_authenticator.check_shutdown(self._handle_photo)
 
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -516,11 +517,51 @@ class CommandHandlers:
             logger.error(f"Unknown state: {state}")
             return
 
-    async def _random_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        if context.user_data.get("state") == "frame":
-            await self._frame(update, context)
+    async def _handle_text_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        state = context.user_data.get("state")
+        match state:
+            case "frame":
+                await self._frame(update, context)
+            case _:
+                pass
+
+    async def add_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """
+        Add a new admin to the bot if the correct password is provided.
+        """
+        # Get user information for logging
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+        # Extract text from the message
+        message_text = update.message.text.strip()
+        # Get command parts (split by whitespace)
+        parts = message_text.split(maxsplit=1)
+        # Check if there's a text after the command
+        if len(parts) < 2:
+            logger.warning(f"User {user_id} ({username}) attempted to use /add_admin without providing a password")
+            return
+        # Extract the password
+        password = parts[1].strip()
+        # Check if the password matches
+        if password == BotConfig.ADMIN_PASSWORD:
+            logger.info(f"User {user_id} ({username}) provided correct admin password")
+            lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+            # Add admin to configuration
+            if BotConfig.add_admin(user_id, username):
+                logger.info(f"User {user_id} ({username}) added as admin successfully")
+                await self.message_sender.send_message(
+                    update, context, "registering_admin_message",
+                    self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
+                )
+            else:
+                logger.error(f"Failed to add user {user_id} ({username}) as admin")
+                await self.message_sender.send_message(
+                    update, context, "failed_admin_message",
+                    self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
+                )
         else:
-            pass
+            logger.warning(f"User {user_id} ({username}) attempted to use /add_admin with incorrect password")
+        return
 
 
 class MarzahnBot:
@@ -553,11 +594,10 @@ class MarzahnBot:
         app.add_handler(CommandHandler("route", self.command_handlers.route))
         app.add_handler(CommandHandler("festival", self.command_handlers.festival))
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
+        app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
-        # app.add_handler(MessageHandler(filters.ALL, self.command_handlers.handle_message))
-
-        app.add_handler(MessageHandler(filters.ALL,
-                                       self.command_handlers.description))  # handle all not handled messages with the start function
+        app.add_handler(MessageHandler(filters.TEXT,
+                                       self.command_handlers.handle_text_msg))  # handle all not handled messages with the start function
         # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.send_help, pattern=r'help'))
