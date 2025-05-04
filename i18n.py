@@ -221,5 +221,17 @@ translations = {
         "de": "Sorry, I wasn't expecting photo.",
         "ru": "Sorry, I wasn't expecting photo.",
         "uk": "Sorry, I wasn't expecting photo."
+    },
+    "registering_admin_message": {
+        "en": "Admin registration successful! Welcome!",
+        "de": "Admin registration successful! Welcome!",
+        "ru": "Admin registration successful! Welcome!",
+        "uk": "Admin registration successful! Welcome!"
+    },
+    "failed_admin_message": {
+        "en": "Admin registration failed! Contact @eggcitedraccoon",
+        "de": "Admin registration failed! Contact @eggcitedraccoon",
+        "ru": "Admin registration failed! Contact @eggcitedraccoon",
+        "uk": "Admin registration failed! Contact @eggcitedraccoon"
     }
 }
