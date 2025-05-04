@@ -6,7 +6,7 @@ class UnsupportedImageError(Exception):
     pass
 
 
-def add_custom_frame(image_path, lang_code, output_path=None, min_size=(200, 200)):
+def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
     # Check if input file exists
     if not os.path.isfile(image_path):
         raise FileNotFoundError(f"Image not found: {image_path}")
@@ -18,8 +18,8 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=(200, 200
         raise UnsupportedImageError(f"Failed to open image: {e}")
 
     # Check dimensions
-    if img.width < min_size[0] or img.height < min_size[1]:
-        raise UnsupportedImageError(f"Image is too small (min: {min_size[0]}x{min_size[1]} px)")
+    if img.width < min_size or img.height != img.width:
+        raise UnsupportedImageError(f"Image is too small (min: {min_size}x{min_size} px)")
 
     # Load frame image
     frame_path = os.path.join("resources/frames", f"frame_{lang_code.lower()}.png")
