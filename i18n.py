@@ -180,6 +180,12 @@ translations = {
         "ru": "🖼 Profile pic",
         "uk": "🖼 Profile pic"
     },
+    "back_button": {
+        "en": "⬅️ Back to main menu",
+        "de": "⬅️ Back to main menu",
+        "ru": "⬅️ Back to main menu",
+        "uk": "⬅️ Back to main menu"
+    },
     "shutdown": {
         "en": "🚫 The bot is temporarily unavailable.",
         "de": "🚫 Der Bot ist vorübergehend nicht verfügbar.",

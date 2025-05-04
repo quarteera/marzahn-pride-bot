@@ -34,7 +34,7 @@ class AdminAuthenticator:
         self.enable_shutdown = enable_shutdown
 
     def check_admin(self, handler_func):
-        """Decorator to check if user is admin before executing handler"""
+        """Decorator to check if the user is admin before executing handler"""
 
         @wraps(handler_func)
         async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
@@ -102,13 +102,14 @@ class UIBuilder:
 
     @staticmethod
     def main_menu(lang_code):
-        """Generate main menu with buttons based on user language"""
+        """Generate the main menu with buttons based on the user's language"""
         menu = [
-            [InlineKeyboardButton(translations["help_button"][lang_code], callback_data=f'help')],
-            # [InlineKeyboardButton(translations["festival_button"][lang_code], callback_data=f'festival'),
-            [InlineKeyboardButton(translations["route_button"][lang_code], callback_data=f'route')],
-            [InlineKeyboardButton(translations["description_button"][lang_code], callback_data=f'description'),
-             InlineKeyboardButton(translations["language_button"][lang_code], callback_data=f'language')],
+            [InlineKeyboardButton(translations["help_button"][lang_code], callback_data='help')],
+            # [InlineKeyboardButton(translations["festival_button"][lang_code], callback_data='festival'),
+            [InlineKeyboardButton(translations["route_button"][lang_code], callback_data='route')],
+            [InlineKeyboardButton(translations["description_button"][lang_code], callback_data='description'),
+             InlineKeyboardButton(translations["language_button"][lang_code], callback_data='language')],
+            [InlineKeyboardButton(translations["frame_button"][lang_code],callback_data='frame')],
             [InlineKeyboardButton(translations["donate_button"][lang_code],
                                   url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
         ]
@@ -129,6 +130,9 @@ class UIBuilder:
         ]
         return InlineKeyboardMarkup(keyboard)
 
+    @staticmethod
+    def back_menu(lang_code):
+        return InlineKeyboardMarkup([[InlineKeyboardButton(translations["back_button"][lang_code], callback_data='description')]])
 
 class MessageSender:
     """Class for handling message sending and editing logic"""
@@ -160,7 +164,7 @@ class MessageSender:
                 except Exception as e:
                     logger.warning(f"Could not remove old buttons: {e}")
 
-            # Send or edit message based on context
+            # Send or edit the message based on context
             logger.info(f"Sending {message_tag} to user {update.effective_user.id} in {lang_code}")
             if filepath is None:
                 if update.callback_query:
@@ -246,7 +250,7 @@ class CommandHandlers:
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle start command - entry point for new users"""
         logger.info(f"User {update.effective_user.id} started the bot")
-        # Check if user has a language preference already
+        # Check if a user has a language preference already
         if context.user_data.get("lang"):
             # User already has a language, send description directly
             await self._description(update, context)
@@ -282,7 +286,7 @@ class CommandHandlers:
             context.user_data["lang"] = lang_code
             logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
 
-            # Update or send message based on context
+            # Update or send a message based on context
             if from_start:
                 await self.message_sender.send_message(
                     update, context, "language_chosen_message",
@@ -331,7 +335,7 @@ class CommandHandlers:
         )
 
     async def _send_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Show help information with map"""
+        """Show help information with the map"""
         lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
         await self.message_sender.send_message(
             update, context, "help_message",
@@ -342,9 +346,10 @@ class CommandHandlers:
 
     async def _frame(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /frame command"""
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
         await self.message_sender.send_message(
             update, context, "frame_request_message",
-            markup=None, new_overwrite=True, new_state="frame"
+            markup=self.ui_builder.back_menu(lang_code), new_overwrite=True, new_state="frame"
         )
 
     async def _handle_photo(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -355,7 +360,6 @@ class CommandHandlers:
         lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
 
         if state == "menu":
-            # Sorry, bot wasn't expecting photo from you
             await self.message_sender.send_message(
                 update, context, "no_photo_expected_message",
                 markup=None,
@@ -467,6 +471,7 @@ class MarzahnBot:
         app.add_handler(CallbackQueryHandler(self.command_handlers.route, pattern=r'route'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.description, pattern=r'description'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.language, pattern=r'language'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.frame, pattern=r'frame'))
 
     def run(self):
         """Start the bot"""
