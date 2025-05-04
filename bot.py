@@ -21,6 +21,7 @@ from aiohttp import ClientError
 from mylogger import logger, config_logger
 from functools import wraps
 from add_frame import add_custom_frame, UnsupportedImageError
+import json
 
 # Load environment variables from secrets file
 load_dotenv(dotenv_path="./resources/secrets.env")
@@ -33,7 +34,7 @@ class AdminAuthenticator:
         self.admin_ids = admin_ids
         self.enable_shutdown = enable_shutdown
 
-    def check_admin(self, handler_func):
+    def check_shutdown(self, handler_func):
         """Decorator to check if the user is admin before executing handler"""
 
         @wraps(handler_func)
@@ -41,7 +42,7 @@ class AdminAuthenticator:
             user_id = update.effective_user.id
             lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
 
-            if self.enable_shutdown and user_id not in self.admin_ids:
+            if self.enable_shutdown and user_id not in {admin["id"] for admin in self.admin_ids}:
                 try:
                     if update.message:
                         await update.message.reply_text(translations["shutdown"][lang_code])
@@ -86,15 +87,97 @@ class NetworkRetry:
 
 class BotConfig:
     """Class for storing bot configuration"""
-
     # Load from environment variables
     BOT_TOKEN = os.getenv("BOT_TOKEN")
 
-    admin_ids_raw = os.getenv("ADMIN_IDS", "")
-    ADMIN_IDS = set(map(int, admin_ids_raw.split(",")))
+    ADMIN_FILE_PATH = "./resources/admin_ids.json"
+    ADMIN_IDS = []  # Will store full admin objects (dictionaries with id and name)
 
     DEFAULT_LANGUAGE = "en"
     ENABLE_SHUTDOWN = True
+
+    @classmethod
+    def load_admins(cls):
+        """Load admin IDs and names from JSON file"""
+        try:
+            # Ensure the directory exists
+            os.makedirs(os.path.dirname(cls.ADMIN_FILE_PATH), exist_ok=True)
+
+            if os.path.exists(cls.ADMIN_FILE_PATH):
+                with open(cls.ADMIN_FILE_PATH, 'r') as f:
+                    data = json.load(f)
+                    cls.ADMIN_IDS = data.get("admins", [])
+                    logger.info(f"Loaded {len(cls.ADMIN_IDS)} admins from file")
+            else:
+                # Create empty admin file if it doesn't exist
+                logger.info("Admin file not found, creating empty file")
+                cls.save_admins()
+        except Exception as e:
+            logger.error(f"Error loading admin IDs: {e}")
+
+    @classmethod
+    def save_admins(cls):
+        """Save current admin list to JSON file"""
+        try:
+            # Ensure the directory exists
+            os.makedirs(os.path.dirname(cls.ADMIN_FILE_PATH), exist_ok=True)
+
+            with open(cls.ADMIN_FILE_PATH, 'w') as f:
+                json.dump({"admins": cls.ADMIN_IDS}, f, indent=2)
+            logger.info(f"Saved {len(cls.ADMIN_IDS)} admins to file")
+        except Exception as e:
+            logger.error(f"Error saving admin IDs: {e}")
+
+    @classmethod
+    def add_admin(cls, admin_id, admin_name=None):
+        """Add or update an admin"""
+        try:
+            admin_id = int(admin_id)
+            # Default name if none provided
+            if not admin_name:
+                admin_name = f"Admin {admin_id}"
+
+            # Check if already exists
+            for admin in cls.ADMIN_IDS:
+                if admin["id"] == admin_id:
+                    # Update the name if admin already exists
+                    admin["name"] = admin_name
+                    cls.save_admins()
+                    logger.info(f"Updated admin {admin_id} with name '{admin_name}'")
+                    return True
+
+            # Add a new admin
+            cls.ADMIN_IDS.append({"id": admin_id, "name": admin_name})
+            cls.save_admins()
+            logger.info(f"User {admin_id} added as admin with name '{admin_name}'")
+            return True
+        except ValueError:
+            logger.error(f"Invalid admin ID format: {admin_id}")
+            return False
+        except Exception as e:
+            logger.error(f"Error adding new admin ID: {e}")
+            return False
+
+    @classmethod
+    def remove_admin(cls, admin_id):
+        """Remove an admin"""
+        try:
+            admin_id = int(admin_id)
+            # Check if admin exists
+            for i, admin in enumerate(cls.ADMIN_IDS):
+                if admin["id"] == admin_id:
+                    removed = cls.ADMIN_IDS.pop(i)
+                    cls.save_admins()
+                    logger.info(f"Removed admin {admin_id} ({removed['name']})")
+                    return True
+            logger.warning(f"Admin {admin_id} not found")
+            return False
+        except ValueError:
+            logger.error(f"Invalid admin ID format: {admin_id}")
+            return False
+        except Exception as e:
+            logger.error(f"Error removing admin ID: {e}")
+            return False
 
 
 class UIBuilder:
@@ -109,7 +192,7 @@ class UIBuilder:
             [InlineKeyboardButton(translations["route_button"][lang_code], callback_data='route')],
             [InlineKeyboardButton(translations["description_button"][lang_code], callback_data='description'),
              InlineKeyboardButton(translations["language_button"][lang_code], callback_data='language')],
-            [InlineKeyboardButton(translations["frame_button"][lang_code],callback_data='frame')],
+            [InlineKeyboardButton(translations["frame_button"][lang_code], callback_data='frame')],
             [InlineKeyboardButton(translations["donate_button"][lang_code],
                                   url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
         ]
@@ -132,7 +215,9 @@ class UIBuilder:
 
     @staticmethod
     def back_menu(lang_code):
-        return InlineKeyboardMarkup([[InlineKeyboardButton(translations["back_button"][lang_code], callback_data='description')]])
+        return InlineKeyboardMarkup(
+            [[InlineKeyboardButton(translations["back_button"][lang_code], callback_data='description')]])
+
 
 class MessageSender:
     """Class for handling message sending and editing logic"""
@@ -237,15 +322,16 @@ class CommandHandlers:
         self.ui_builder = ui_builder
 
         # Apply admin check decorator to all command handlers
-        self.start = self.admin_authenticator.check_admin(self._start)
-        self.language = self.admin_authenticator.check_admin(self._language)
-        self.set_language = self.admin_authenticator.check_admin(self._set_language)
-        self.description = self.admin_authenticator.check_admin(self._description)
-        self.route = self.admin_authenticator.check_admin(self._route)
-        self.festival = self.admin_authenticator.check_admin(self._festival)
-        self.send_help = self.admin_authenticator.check_admin(self._send_help)
-        self.frame = self.admin_authenticator.check_admin(self._frame)
-        self.handle_photo = self.admin_authenticator.check_admin(self._handle_photo)
+        self.start = self.admin_authenticator.check_shutdown(self._start)
+        self.language = self.admin_authenticator.check_shutdown(self._language)
+        self.set_language = self.admin_authenticator.check_shutdown(self._set_language)
+        self.description = self.admin_authenticator.check_shutdown(self._description)
+        self.route = self.admin_authenticator.check_shutdown(self._route)
+        self.festival = self.admin_authenticator.check_shutdown(self._festival)
+        self.send_help = self.admin_authenticator.check_shutdown(self._send_help)
+        self.frame = self.admin_authenticator.check_shutdown(self._frame)
+        self.random_msg = self.admin_authenticator.check_shutdown(self._random_msg)
+        self.handle_photo = self.admin_authenticator.check_shutdown(self._handle_photo)
 
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle start command - entry point for new users"""
@@ -321,7 +407,7 @@ class CommandHandlers:
             update, context, "route_message",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
-            filepath=f"./resources/maps/marzahn-pride-route-{lang_code}.jpg"
+            filepath=f"./resources/maps/marzahn-pride-route-{lang_code}.png"
         )
 
     async def _festival(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -331,7 +417,7 @@ class CommandHandlers:
             update, context, "festival_message",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
-            filepath="./resources/festival_map.png"
+            filepath="./resources/maps/festival_map.png"
         )
 
     async def _send_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -341,7 +427,7 @@ class CommandHandlers:
             update, context, "help_message",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
-            filepath="./resources/help_map.png"
+            filepath="./resources/maps/help_map.png"
         )
 
     async def _frame(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -437,7 +523,7 @@ class MarzahnBot:
     def __init__(self):
         """Initialize bot components"""
         config_logger()
-
+        BotConfig.load_admins()
         # Initialize components
         self.network_retry = NetworkRetry()
         self.admin_authenticator = AdminAuthenticator(
