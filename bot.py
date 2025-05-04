@@ -5,22 +5,22 @@ from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
-#    MessageHandler,
+    MessageHandler,
     ContextTypes,
-#    filters,
+    filters,
     PicklePersistence,
     CallbackQueryHandler
 )
 from dotenv import load_dotenv
 import os
 import asyncio
-#from datetime import datetime
+from datetime import datetime
 from i18n import translations
 import socket
 from aiohttp import ClientError
 from mylogger import logger, config_logger
 from functools import wraps
-#from add_frame import add_custom_frame, UnsupportedImageError
+from add_frame import add_custom_frame, UnsupportedImageError
 
 # Load environment variables from secrets file
 load_dotenv(dotenv_path="./resources/secrets.env")
@@ -219,6 +219,7 @@ class MessageSender:
             logger.error(f"Failed to send {message_tag}: {str(e)}")
 
 
+# noinspection PyTypeChecker
 class CommandHandlers:
     """Class for handling bot commands and callbacks"""
 
@@ -236,6 +237,7 @@ class CommandHandlers:
         self.festival = self.admin_authenticator.check_admin(self._festival)
         self.send_help = self.admin_authenticator.check_admin(self._send_help)
         self.frame = self.admin_authenticator.check_admin(self._frame)
+        self.handle_photo = self.admin_authenticator.check_admin(self._handle_photo)
 
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle start command - entry point for new users"""
@@ -311,7 +313,7 @@ class CommandHandlers:
             update, context, "route_message",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
-            filepath="./resources/marzahn-route-map.jpg"
+            filepath=f"./resources/maps/marzahn-pride-route-{lang_code}.jpg"
         )
 
     async def _festival(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -341,9 +343,67 @@ class CommandHandlers:
             markup=None, new_overwrite=True, new_state="frame"
         )
 
-    # Commented photo handler could be added here too
-    # async def handle_photo(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-    #     ...
+    async def _handle_photo(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle photo messages"""
+        msg = update.message
+        logger.info(f"User {update.effective_user.id} sent a photo")
+        state = context.user_data.get("state", "menu")
+
+        if state == "menu":
+            # Sorry, bot wasn't expecting photo from you
+            await self._description(update, context)
+            return
+        elif state == "frame":
+            if msg.media_group_id:
+                await self._frame(update, context)
+                return
+            else:
+                try:
+                    photo = update.message.photo[-1]  # The highest resolution
+                    file = await self.message_sender.network_retry.retry_on_exception(photo.get_file)
+
+                    # Ensure pictures directory exists
+                    os.makedirs("pictures", exist_ok=True)
+
+                    # Generate timestamped filename
+                    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+                    filename = f"pictures/pic_{timestamp}.jpg"
+
+                    # Save the file
+                    await self.message_sender.network_retry.retry_on_exception(file.download_to_drive, filename)
+                    logger.info(f"Photo from user {update.effective_user.id} saved as {filename}")
+
+                    lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+
+                    # Apply frame
+                    try:
+                        route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
+                        logger.info(
+                            f"Photo from user {update.effective_user.id} with applied frame saved as {route_pic_path}")
+                    except UnsupportedImageError:
+                        logger.error(f"Unsupported image format for frame application")
+                        await update.message.reply_text(translations["frame_error_message"][lang_code])
+                        return
+
+                    # Send the framed photo back to the user
+                    await self.message_sender.send_message(
+                        update, context, "frame_response_message",
+                        markup=self.ui_builder.main_menu(lang_code),
+                        new_overwrite=False, new_state="menu",
+                        filepath=route_pic_path
+                    )
+                except Exception as e:
+                    logger.error(f"Failed to handle photo: {str(e)}")
+                    try:
+                        await update.message.reply_text("Sorry, I couldn't process your photo. Please try again later.")
+                    except Exception as ex:
+                        logger.error(f"Failed to send error message for photo handling: {str(ex)}")
+        elif state == "website":
+            # Placeholder for website feature
+            pass
+        else:
+            logger.error(f"Unknown state: {state}")
+            return
 
 
 class MarzahnBot:
@@ -376,7 +436,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("route", self.command_handlers.route))
         app.add_handler(CommandHandler("festival", self.command_handlers.festival))
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
-        # app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
+        app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         # app.add_handler(MessageHandler(filters.ALL, self.command_handlers.handle_message))
 
         # Register callback query handlers for menu buttons
