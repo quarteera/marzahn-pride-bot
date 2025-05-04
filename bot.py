@@ -352,9 +352,14 @@ class CommandHandlers:
         msg = update.message
         logger.info(f"User {update.effective_user.id} sent a photo")
         state = context.user_data.get("state", "menu")
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
 
         if state == "menu":
             # Sorry, bot wasn't expecting photo from you
+            await self.message_sender.send_message(
+                update, context, "no_photo_expected_message",
+                markup=None,
+                new_overwrite=False, new_state="menu")
             await self._description(update, context)
             return
         elif state == "frame":
@@ -377,8 +382,6 @@ class CommandHandlers:
                     await self.message_sender.network_retry.retry_on_exception(file.download_to_drive, filename)
                     logger.info(f"Photo from user {update.effective_user.id} saved as {filename}")
 
-                    lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
-
                     # Apply frame
                     try:
                         route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
@@ -386,7 +389,11 @@ class CommandHandlers:
                             f"Photo from user {update.effective_user.id} with applied frame saved as {route_pic_path}")
                     except UnsupportedImageError:
                         logger.error(f"Unsupported image format for frame application")
-                        await update.message.reply_text(translations["frame_error_message"][lang_code])
+                        await self.message_sender.send_message(
+                            update, context, "frame_warning_message",
+                            markup=None,
+                            new_overwrite=False, new_state="frame")
+                        await self._frame(update, context)
                         return
 
                     # Send the framed photo back to the user
@@ -405,7 +412,11 @@ class CommandHandlers:
                 except Exception as e:
                     logger.error(f"Failed to handle photo: {str(e)}")
                     try:
-                        await update.message.reply_text("Sorry, I couldn't process your photo. Please try again later.")
+                        await self.message_sender.send_message(
+                            update, context, "frame_error_message",
+                            markup=None,
+                            new_overwrite=False, new_state="menu")
+                        await self._description(update, context)
                     except Exception as ex:
                         logger.error(f"Failed to send error message for photo handling: {str(ex)}")
         elif state == "website":
