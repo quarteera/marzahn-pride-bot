@@ -175,3 +175,4 @@ cython_debug/
 /resources/secrets.env
 /bot_data.pkl
 /logs/
+/resources/admin_ids.json
