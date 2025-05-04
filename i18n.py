@@ -174,22 +174,46 @@ translations = {
         "ru": "🌍 Язык",
         "uk": "🌍 Мова"
     },
-    "shutdown":{
+    "frame_button": {
+        "en": "🖼 Profile pic",
+        "de": "🖼 Profile pic",
+        "ru": "🖼 Profile pic",
+        "uk": "🖼 Profile pic"
+    },
+    "shutdown": {
         "en": "🚫 The bot is temporarily unavailable.",
         "de": "🚫 Der Bot ist vorübergehend nicht verfügbar.",
         "ru": "🚫 Бот временно недоступен.",
         "uk": "🚫 Бот тимчасово недоступний."
     },
-"frame_request_message":{
-        "en": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
-        "de": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
-        "ru": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
-        "uk": "Send me a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!"
+    "frame_request_message": {
+        "en": "Send a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
+        "de": "Senden Sie ein <b>einzelnes</b> Bild (quadratisch und mit einer Mindestgröße von 200 x 200 Pixeln) und ich mache daraus ein <b>individuelles Profilbild</b>!",
+        "ru": "Отправьте <b>одну</b> картинку (квадратную и с минимальным размером 200x200 пикселей), и я сделаю из нее <b>индивидуальную аватарку</b>!",
+        "uk": "Надішліть <b>єдине</b> зображення (квадратне та мінімальний розмір 200x200 пікселів), і я зроблю з нього <b>аватарку</b>!"
     },
-"frame_response_message":{
+    "frame_response_message": {
         "en": "Here is your custom profile picture!",
-        "de": "Here is your custom profile picture!",
-        "ru": "Here is your custom profile picture!",
-        "uk": "Here is your custom profile picture!"
+        "de": "Hier ist Ihr individuelles Profilbild!",
+        "ru": "Вот ваша аватарка!",
+        "uk": "Ось ваша аватарка!"
+    },
+    "frame_warning_message": {
+        "en": "Sorry, your photo is of wrong type. Try again.",
+        "de": "Sorry, your photo is of wrong type. Try again.",
+        "ru": "Sorry, your photo is of wrong type. Try again.",
+        "uk": "Sorry, your photo is of wrong type. Try again."
+    },
+    "frame_error_message": {
+        "en": "Sorry, I couldn't process your photo. Please try again later.",
+        "de": "Sorry, I couldn't process your photo. Please try again later.",
+        "ru": "Sorry, I couldn't process your photo. Please try again later.",
+        "uk": "Sorry, I couldn't process your photo. Please try again later."
+    },
+    "no_photo_expected_message": {
+        "en": "Sorry, I wasn't expecting photo.",
+        "de": "Sorry, I wasn't expecting photo.",
+        "ru": "Sorry, I wasn't expecting photo.",
+        "uk": "Sorry, I wasn't expecting photo."
     }
 }
