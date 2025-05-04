@@ -392,6 +392,12 @@ class CommandHandlers:
                         new_overwrite=False, new_state="menu",
                         filepath=route_pic_path
                     )
+                    logger.info(
+                        f"Photo from user {update.effective_user.id} with applied frame have been sent successfully. Removing from the drive...")
+                    os.remove(filename)
+                    os.remove(route_pic_path)
+                    logger.info("Photos removed successfully!")
+
                 except Exception as e:
                     logger.error(f"Failed to handle photo: {str(e)}")
                     try:
