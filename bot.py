@@ -34,26 +34,28 @@ class AdminAuthenticator:
         self.admin_ids = admin_ids
         self.enable_shutdown = enable_shutdown
 
+    @staticmethod
+    async def show_shutdown(update: Update, context: ContextTypes.DEFAULT_TYPE):
+        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        user_id = update.effective_user.id
+        try:
+            if update.message:
+                await update.message.reply_text(translations["shutdown"][lang_code])
+            elif update.callback_query:
+                await update.callback_query.answer(translations["shutdown"][lang_code], show_alert=True)
+        except Exception as e:
+            logger.error(f"Failed to notify user {user_id}: {e}")
+
     def check_shutdown(self, handler_func):
         """Decorator to check if the user is admin before executing handler"""
-
         @wraps(handler_func)
         async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
             user_id = update.effective_user.id
-            lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
-
             if self.enable_shutdown and user_id not in {admin["id"] for admin in self.admin_ids}:
-                try:
-                    if update.message:
-                        await update.message.reply_text(translations["shutdown"][lang_code])
-                    elif update.callback_query:
-                        await update.callback_query.answer(translations["shutdown"][lang_code], show_alert=True)
-                except Exception as e:
-                    logger.error(f"Failed to notify user {user_id}: {e}")
+                await self.show_shutdown(update, context)
                 return None  # Don't call the actual function
             else:
                 return await handler_func(update, context, *args, **kwargs)
-
         return wrapper
 
 
@@ -539,6 +541,7 @@ class CommandHandlers:
         # Check if there's a text after the command
         if len(parts) < 2:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin without providing a password")
+            self.admin_authenticator.show_shutdown(update, context)
             return
         # Extract the password
         password = parts[1].strip()
@@ -561,6 +564,7 @@ class CommandHandlers:
                 )
         else:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin with incorrect password")
+            self.admin_authenticator.show_shutdown(update, context)
         return
 
 
