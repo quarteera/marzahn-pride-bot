@@ -630,6 +630,9 @@ class CommandHandlers:
         state = context.user_data.get("state", "menu")
         lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
 
+        # Clean up old media group entries (once per session)
+        self._cleanup_media_groups(context)
+
         if state == "menu":
             await self.message_sender.send_message(
                 update, context, "no_photo_expected_message",
@@ -639,8 +642,25 @@ class CommandHandlers:
             return
         elif state == "frame":
             if msg.media_group_id:
-                await self._frame(update, context)
-                return
+                # Check if this is part of a media group (album)
+                if msg.media_group_id:
+                    # Initialize processed media groups if needed
+                    if "processed_media_groups" not in context.user_data:
+                        context.user_data["processed_media_groups"] = {}
+
+                    # If we've already responded to this media group, ignore
+                    if msg.media_group_id in context.user_data["processed_media_groups"]:
+                        return
+
+                    # Mark this media group as processed with the current timestamp
+                    context.user_data["processed_media_groups"][msg.media_group_id] = datetime.now().timestamp()
+
+                    # Send the message requesting a single photo instead
+                    await self.message_sender.send_message(
+                        update, context, "single_photo_request_message",
+                        markup=self.ui_builder.back_menu(lang_code),
+                        new_overwrite=True, new_state="frame")
+                    return
             else:
                 try:
                     photo = update.message.photo[-1]  # The highest resolution
@@ -700,6 +720,46 @@ class CommandHandlers:
         else:
             logger.error(f"Unknown state: {state}")
             return
+
+    @staticmethod
+    def _cleanup_media_groups(context: ContextTypes.DEFAULT_TYPE):
+        """Clean up old media group entries to prevent context bloat"""
+        # If no processed media groups tracking, nothing to do
+        if "processed_media_groups" not in context.user_data:
+            return
+
+        # If we've already cleaned up recently, skip
+        last_cleanup = context.user_data.get("last_media_cleanup", 0)
+        current_time = datetime.now().timestamp()
+
+        # Only clean up once every hour per user session
+        if current_time - last_cleanup < 3600:  # 3600 seconds = 1 hour
+            return
+
+        # Get the processed media groups
+        media_groups = context.user_data["processed_media_groups"]
+        if not media_groups:
+            return
+
+        # Keep only media groups from the last 24 hours
+        cutoff_time = current_time - 86400  # 86,400 seconds = 24 hours
+
+        # Filter out old entries
+        cleaned_groups = {
+            group_id: timestamp
+            for group_id, timestamp in media_groups.items()
+            if timestamp > cutoff_time
+        }
+
+        # Update the dictionary with only recent entries
+        context.user_data["processed_media_groups"] = cleaned_groups
+        context.user_data["last_media_cleanup"] = current_time
+
+        # Log the cleanup operation
+        removed_count = len(media_groups) - len(cleaned_groups)
+        if removed_count > 0:
+            logger.info(
+                f"Cleaned up {removed_count} old media group entries for user {context.user_data.get('user_id', 'unknown')}")
 
     async def _handle_text_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         state = context.user_data.get("state")
