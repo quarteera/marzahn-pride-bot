@@ -48,6 +48,7 @@ class AdminAuthenticator:
 
     def check_shutdown(self, handler_func):
         """Decorator to check if the user is admin before executing handler"""
+
         @wraps(handler_func)
         async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
             user_id = update.effective_user.id
@@ -56,7 +57,174 @@ class AdminAuthenticator:
                 return None  # Don't call the actual function
             else:
                 return await handler_func(update, context, *args, **kwargs)
+
         return wrapper
+
+
+class RateLimiter:
+    """Class to handle rate limiting for bot commands and actions"""
+
+    def __init__(self, network_retry, window_seconds=60, max_requests=5, media_window_seconds=300,
+                 max_media_requests=3):
+        """
+        Initialize the rate limiter with default values
+
+        Args:
+            window_seconds: Time window in seconds for general commands
+            max_requests: Maximum number of requests allowed in the window
+            media_window_seconds: Time window in seconds for media operations (photos)
+            max_media_requests: Maximum number of media operations allowed in the window
+        """
+        self.network_retry = network_retry
+
+        self.window_seconds = window_seconds
+        self.max_requests = max_requests
+        self.media_window_seconds = media_window_seconds
+        self.max_media_requests = max_media_requests
+
+        # Dictionary to track user request timestamps
+        self.user_requests = {}  # {user_id: [timestamps]}
+        self.user_media_requests = {}  # {user_id: [timestamps]}
+
+        # Cleanup timer - Remove old timestamps every 10 minutes
+        self.last_cleanup = datetime.now()
+        self.cleanup_interval = 600  # 10 minutes in seconds
+
+    def _cleanup_old_requests(self):
+        """Remove expired timestamps to prevent memory growth"""
+        current_time = datetime.now()
+
+        # Only run cleanup periodically
+        if (current_time - self.last_cleanup).total_seconds() < self.cleanup_interval:
+            return
+
+        self.last_cleanup = current_time
+        general_cutoff = current_time.timestamp() - self.window_seconds
+        media_cutoff = current_time.timestamp() - self.media_window_seconds
+
+        # Clean general requests
+        for user_id in list(self.user_requests.keys()):
+            self.user_requests[user_id] = [
+                ts for ts in self.user_requests[user_id]
+                if ts > general_cutoff
+            ]
+            if not self.user_requests[user_id]:
+                del self.user_requests[user_id]
+
+        # Clean media requests
+        for user_id in list(self.user_media_requests.keys()):
+            self.user_media_requests[user_id] = [
+                ts for ts in self.user_media_requests[user_id]
+                if ts > media_cutoff
+            ]
+            if not self.user_media_requests[user_id]:
+                del self.user_media_requests[user_id]
+
+        logger.debug(
+            f"Rate limiter cleanup complete. Tracking {len(self.user_requests)} users for general requests and {len(self.user_media_requests)} users for media requests")
+
+    def check_rate_limit(self, user_id, is_media=False):
+        """
+        Check if a user has exceeded their rate limit
+
+        Args:
+            user_id: The user's ID
+            is_media: Whether this is a media request (photo processing)
+
+        Returns:
+            tuple: (is_allowed, remaining_time_seconds)
+              - is_allowed: True if the request is allowed, False if rate limited
+              - remaining_time_seconds: If rate limited, seconds until the next request is allowed
+        """
+        self._cleanup_old_requests()
+        current_time = datetime.now().timestamp()
+
+        if is_media:
+            # Handle media requests rate limiting
+            window = self.media_window_seconds
+            max_requests = self.max_media_requests
+            request_dict = self.user_media_requests
+        else:
+            # Handle general requests rate limiting
+            window = self.window_seconds
+            max_requests = self.max_requests
+            request_dict = self.user_requests
+
+        # Initialize the user's request history if not present
+        if user_id not in request_dict:
+            request_dict[user_id] = []
+
+        # Count requests in the current window
+        cutoff_time = current_time - window
+        recent_requests = [ts for ts in request_dict[user_id] if ts > cutoff_time]
+
+        # Check if the user has exceeded the limit
+        if len(recent_requests) >= max_requests:
+            # Calculate time until oldest request expires
+            oldest_request = min(recent_requests)
+            time_until_reset = int(oldest_request + window - current_time) + 1
+            return False, time_until_reset
+
+        # User is within limits, record this request
+        request_dict[user_id].append(current_time)
+        return True, 0
+
+    def check_rate_limit_decorator(self, is_media=False):
+        """
+        Decorator that applies rate limiting to handler functions
+
+        Args:
+            is_media: Whether the decorated function handles media
+
+        Returns:
+            Decorated function with rate limiting applied
+        """
+
+        def decorator(handler_func):
+            @wraps(handler_func)
+            async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
+                user_id = update.effective_user.id
+
+                # Allow admins to bypass rate limits, not for now
+                # if user_id in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
+                #     return await handler_func(update, context, *args, **kwargs)
+
+                # Check rate limit for other users
+                allowed, wait_time = self.check_rate_limit(user_id, is_media)
+
+                if not allowed:
+                    # User is rate-limited
+                    lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+                    minutes = wait_time // 60
+                    seconds = wait_time % 60
+
+                    if minutes > 0:
+                        time_str = f"{minutes}m {seconds}s"
+                    else:
+                        time_str = f"{seconds}s"
+
+                    rate_limit_message = translations.get("rate_limit_message", {}).get(
+                        lang_code, f"You're making requests too quickly. Please wait {time_str} before trying again."
+                    ).format(time=time_str)
+
+                    try:
+                        if update.callback_query:
+                            await self.network_retry.retry_on_exception(update.callback_query.answer,
+                                                                        rate_limit_message, show_alert=True)
+                        elif update.message:
+                            await self.network_retry.retry_on_exception(update.message.reply_text, rate_limit_message)
+                    except Exception as e:
+                        logger.error(f"Failed to send rate limit message to user {user_id}: {e}")
+
+                    logger.warning(f"Rate limit applied to user {user_id} (Wait: {wait_time}s)")
+                    return None
+
+                # If not rate limited, proceed with the handler
+                return await handler_func(update, context, *args, **kwargs)
+
+            return wrapper
+
+        return decorator
 
 
 class NetworkRetry:
@@ -101,7 +269,7 @@ class BotConfig:
 
     @classmethod
     def load_admins(cls):
-        """Load admin IDs and names from JSON file"""
+        """Load admin IDs and names from the JSON file"""
         try:
             # Ensure the directory exists
             os.makedirs(os.path.dirname(cls.ADMIN_FILE_PATH), exist_ok=True)
@@ -112,7 +280,7 @@ class BotConfig:
                     cls.ADMIN_IDS = data.get("admins", [])
                     logger.info(f"Loaded {len(cls.ADMIN_IDS)} admins from file")
             else:
-                # Create empty admin file if it doesn't exist
+                # Create an empty admin file if it doesn't exist
                 logger.info("Admin file not found, creating empty file")
                 cls.save_admins()
         except Exception as e:
@@ -319,22 +487,36 @@ class MessageSender:
 class CommandHandlers:
     """Class for handling bot commands and callbacks"""
 
-    def __init__(self, admin_authenticator, message_sender, ui_builder):
+    def __init__(self, admin_authenticator, message_sender, ui_builder, rate_limiter):
         self.admin_authenticator = admin_authenticator
         self.message_sender = message_sender
         self.ui_builder = ui_builder
+        self.rate_limiter = rate_limiter
 
         # Apply admin check decorator to all command handlers
-        self.start = self.admin_authenticator.check_shutdown(self._start)
-        self.language = self.admin_authenticator.check_shutdown(self._language)
-        self.set_language = self.admin_authenticator.check_shutdown(self._set_language)
-        self.description = self.admin_authenticator.check_shutdown(self._description)
-        self.route = self.admin_authenticator.check_shutdown(self._route)
-        self.festival = self.admin_authenticator.check_shutdown(self._festival)
-        self.send_help = self.admin_authenticator.check_shutdown(self._send_help)
-        self.frame = self.admin_authenticator.check_shutdown(self._frame)
-        self.handle_text_msg = self.admin_authenticator.check_shutdown(self._handle_text_msg)
-        self.handle_photo = self.admin_authenticator.check_shutdown(self._handle_photo)
+        # Note: The rate limiter is applied after the admin check
+        self.start = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._start))
+        self.language = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._language))
+        self.set_language = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._set_language))
+        self.description = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._description))
+        self.route = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._route))
+        self.festival = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._festival))
+        self.send_help = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._send_help))
+        self.frame = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._frame))
+        self.handle_text_msg = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._handle_text_msg))
+
+        # Media handling has its own rate limiter with different parameters
+        self.handle_photo = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator(is_media=True)(self._handle_photo))
 
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle start command - entry point for new users"""
@@ -581,12 +763,23 @@ class MarzahnBot:
             BotConfig.ADMIN_IDS,
             enable_shutdown=BotConfig.ENABLE_SHUTDOWN
         )
+
+        # Initialize rate limiter
+        self.rate_limiter = RateLimiter(
+            self.network_retry,
+            window_seconds=60,  # 1-minute window for general commands
+            max_requests=10,  # 10 requests per minute for general commands
+            media_window_seconds=300,  # 5-minute window for photo processing
+            max_media_requests=5  # 5 photo processing requests per 5 minutes
+        )
+
         self.ui_builder = UIBuilder()
         self.message_sender = MessageSender(self.network_retry)
         self.command_handlers = CommandHandlers(
             self.admin_authenticator,
             self.message_sender,
-            self.ui_builder
+            self.ui_builder,
+            self.rate_limiter  # Pass rate limiter to command handlers
         )
 
     def setup_handlers(self, app):
