@@ -44,7 +44,7 @@ class AdminAuthenticator:
             elif update.callback_query:
                 await update.callback_query.answer(translations["shutdown"][lang_code], show_alert=True)
         except Exception as e:
-            logger.error(f"Failed to notify user {user_id}: {e}")
+            logger.error(f"Failed to notify user {user_id} ({update.effective_user.username}): {e}")
 
     def check_shutdown(self, handler_func):
         """Decorator to check if the user is admin before executing handler"""
@@ -214,9 +214,9 @@ class RateLimiter:
                         elif update.message:
                             await self.network_retry.retry_on_exception(update.message.reply_text, rate_limit_message)
                     except Exception as e:
-                        logger.error(f"Failed to send rate limit message to user {user_id}: {e}")
+                        logger.error(f"Failed to send rate limit message to user {user_id} ({update.effective_user.username}): {e}")
 
-                    logger.warning(f"Rate limit applied to user {user_id} (Wait: {wait_time}s)")
+                    logger.warning(f"Rate limit applied to user {user_id} ({update.effective_user.username}) (Wait: {wait_time}s)")
                     return None
 
                 # If not rate limited, proceed with the handler
@@ -421,7 +421,7 @@ class MessageSender:
                     logger.warning(f"Could not remove old buttons: {e}")
 
             # Send or edit the message based on context
-            logger.info(f"Sending {message_tag} to user {update.effective_user.id} in {lang_code}")
+            logger.info(f"Sending {message_tag} to user {update.effective_user.id} ({update.effective_user.username}) in {lang_code}")
             if filepath is None:
                 if update.callback_query:
                     if overwrite:
@@ -520,7 +520,7 @@ class CommandHandlers:
 
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle start command - entry point for new users"""
-        logger.info(f"User {update.effective_user.id} started the bot")
+        logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) started the bot")
         # Check if a user has a language preference already
         if context.user_data.get("lang"):
             # User already has a language, send description directly
@@ -539,14 +539,14 @@ class CommandHandlers:
 
     async def _language(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle language command - allows changing language preference"""
-        logger.info(f"User {update.effective_user.id} requested language menu")
+        logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) requested language menu")
         await self._send_language_menu(update, context)
 
     async def _set_language(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Process language selection from buttons"""
         query = update.callback_query
         try:
-            logger.info(f"User {update.effective_user.id} selecting language")
+            logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) selecting language")
             await NetworkRetry.retry_on_exception(query.answer)
 
             callback_data = query.data
@@ -555,7 +555,7 @@ class CommandHandlers:
             # Extract language code from callback data
             lang_code = callback_data.replace("lang_", "").replace("_start", "")
             context.user_data["lang"] = lang_code
-            logger.info(f"User {update.effective_user.id} selected language: {lang_code}")
+            logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) selected language: {lang_code}")
 
             # Update or send a message based on context
             if from_start:
@@ -626,7 +626,7 @@ class CommandHandlers:
     async def _handle_photo(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle photo messages"""
         msg = update.message
-        logger.info(f"User {update.effective_user.id} sent a photo")
+        logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) sent a photo")
         state = context.user_data.get("state", "menu")
         lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
 
@@ -675,13 +675,13 @@ class CommandHandlers:
 
                     # Save the file
                     await self.message_sender.network_retry.retry_on_exception(file.download_to_drive, filename)
-                    logger.info(f"Photo from user {update.effective_user.id} saved as {filename}")
+                    logger.info(f"Photo from user {update.effective_user.id} ({update.effective_user.username}) saved as {filename}")
 
                     # Apply frame
                     try:
                         route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
                         logger.info(
-                            f"Photo from user {update.effective_user.id} with applied frame saved as {route_pic_path}")
+                            f"Photo from user {update.effective_user.id} ({update.effective_user.username}) with applied frame saved as {route_pic_path}")
                     except UnsupportedImageError:
                         logger.error(f"Unsupported image format for frame application")
                         await self.message_sender.send_message(
@@ -699,7 +699,7 @@ class CommandHandlers:
                         filepath=route_pic_path
                     )
                     logger.info(
-                        f"Photo from user {update.effective_user.id} with applied frame have been sent successfully. Removing from the drive...")
+                        f"Photo from user {update.effective_user.id} ({update.effective_user.username}) with applied frame have been sent successfully. Removing from the drive...")
                     os.remove(filename)
                     os.remove(route_pic_path)
                     logger.info("Photos removed successfully!")
