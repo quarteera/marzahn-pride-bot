@@ -233,5 +233,32 @@ translations = {
         "de": "Admin registration failed! Contact @eggcitedraccoon",
         "ru": "Admin registration failed! Contact @eggcitedraccoon",
         "uk": "Admin registration failed! Contact @eggcitedraccoon"
-    }
+    },
+    "rate_limit_message": {
+        "en": "You're making requests too quickly. Please wait {time} before trying again.",
+        "de": "Sie senden zu viele Anfragen. Bitte warten Sie {time}, bevor Sie es erneut versuchen.",
+        "ru": "Вы отправляете запросы слишком быстро. Пожалуйста, подождите {time} перед следующей попыткой.",
+        "uk": "Ви надсилаєте запити занадто швидко. Будь ласка, зачекайте {time} перед наступною спробою."
+    },
+
+    "media_group_processing": {
+        "en": "Processing your photos. This may take a moment...",
+        "de": "Ihre Fotos werden verarbeitet. Dies kann einen Moment dauern...",
+        "ru": "Обработка ваших фотографий. Это может занять некоторое время...",
+        "uk": "Обробка ваших фотографій. Це може зайняти деякий час..."
+    },
+
+    "media_group_complete": {
+        "en": "All photos processed successfully!",
+        "de": "Alle Fotos wurden erfolgreich verarbeitet!",
+        "ru": "Все фотографии успешно обработаны!",
+        "uk": "Усі фотографії успішно оброблені!"
+    },
+    "single_photo_request_message": {
+        "en": "Please send a <b>single photo</b> (not an album) for adding a frame. I can only process one photo at a time.",
+        "de": "Bitte sende ein <b>einzelnes Foto</b> (kein Album) für die Rahmenanwendung. Ich kann nur ein Foto auf einmal verarbeiten.",
+        "ru": "Пожалуйста, отправьте <b>одну фотографию</b> (не альбом) для добавления рамки. Я могу обработать только одну фотографию за раз.",
+        "uk": "Будь ласка, надішліть <b>одне фото</b> (не альбом) для додавання рамки. Я можу обробити лише одне фото за раз.",
+    },
+
 }
