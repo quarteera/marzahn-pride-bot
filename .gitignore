@@ -176,3 +176,4 @@ cython_debug/
 /bot_data.pkl
 /logs/
 /resources/admin_ids.json
+/translation_extractor.py
