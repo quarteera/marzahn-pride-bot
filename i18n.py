@@ -13,8 +13,8 @@ translations = {
     },
     "description_message": {
         "en": (
-            "<b>This bot will help you stay up to date with everything related to Marzahn Pride 2025:</b> the program, the route, safety information, and important updates.\n\n"
-            "Marzahn Pride is a space of solidarity, acceptance, and dialogue. We march for the freedom to be ourselves and for a world where everyone has a place. Join us!"),
+            "<b>This bot will help you stay informed about everything related to Marzahn Pride 2025:</b> the program, the route, safety information, and important updates.\n\n"
+            "Marzahn Pride is a space of solidarity, acceptance, and dialogue. We march for the freedom to be ourselves and for a world where everyone belongs. Join us!"),
         "de": (
             "<b>Dieser Bot hilft dir, über alles rund um den Marzahn Pride 2025 auf dem Laufenden zu bleiben:</b> Programm, Route, Sicherheit und wichtige Updates.\n\n"
             "Der Pride in Marzahn ist ein Ort der Solidarität, Akzeptanz und des Dialogs. Wir gehen auf die Straße für die Freiheit, wir selbst zu sein, und für eine Welt, in der alle ihren Platz haben. Mach mit!"),
@@ -49,8 +49,8 @@ translations = {
         "en": (
             "<b>Route</b>\n\n"
 
-            "<b>12:15</b> – Meet-up with the parade participants on <b><a href=\"https://maps.app.goo.gl/tnmB28o4wRPHxsYC8\">Allee der Kosmonauten</a></b>,"
-            " 100 meters from the S-Bahn station Springpfuhl. Kickoff of the 6th Marzahn Pride with a manifesto reading.\n\n"
+            "<b>12:15</b> – Gather with other participants on <b><a href=\"https://maps.app.goo.gl/tnmB28o4wRPHxsYC8\">Allee der Kosmonauten</a></b>,"
+            " 100 meters from the S-Bahn station Springpfuhl. The 6th Marzahn Pride kicks off with a manifesto reading.\n\n"
 
             "<b>13:00</b> – The Parade begins along the Allee der Kosmonauten towards Victor-Klemperer-Platz.\n\n"
 
@@ -107,10 +107,10 @@ translations = {
         "uk": "Фестиваль"
     },
     "help_message": {
-        "en": ("<b>Help and Safety</b>\n\n"
+        "en": ("<b>Info & Safety</b>\n\n"
                "Here is the map with toilets, water sources, and first aid stations.\n\n"
                "Emergency numbers in Germany:\n"
-               "<b>112</b> — Fire and ambulance\n"
+               "<b>112</b> — Fire department and ambulance\n"
                "<b>110</b> — Police\n\n"
                "If you need help, approach a police officer or someone in a yellow vest."),
         "de": ("<b>Hilfe und Sicherheit</b>\n\n"
@@ -119,7 +119,7 @@ translations = {
                "<b>112</b> — Feuerwehr und Rettungsdienst\n"
                "<b>110</b> — Polizei\n\n"
                "Wenn du Hilfe brauchst, wende dich an eine Polizistin, einen Polizisten oder an eine Person mit gelber Weste."),
-        "ru": ("<b>Помощь и безопасность</b>\n\n"
+        "ru": ("<b>Инфо & Безопасность</b>\n\n"
                "Вот схема с туалетами, источниками воды и пунктами первой помощи.\n\n"
                "Номера экстренных служб в Германии:\n"
                "<b>112</b> — Пожарная и скорая помощь\n"
@@ -153,7 +153,7 @@ translations = {
     "help_button": {
         "en": "🆘 Info & Safety",
         "de": "🆘 Info & Sicherheit",
-        "ru": "🆘 Инфо и безопасность",
+        "ru": "🆘 Инфо & безопасность",
         "uk": "🆘 Інфо та безпека"
     },
     "donate_button": {
@@ -177,20 +177,14 @@ translations = {
     "frame_button": {
         "en": "🖼 Profile pic",
         "de": "🖼 Profile pic",
-        "ru": "🖼 Profile pic",
+        "ru": "🖼 Аватарка на прайд",
         "uk": "🖼 Profile pic"
     },
     "back_button": {
         "en": "⬅️ Back to main menu",
-        "de": "⬅️ Back to main menu",
-        "ru": "⬅️ Back to main menu",
-        "uk": "⬅️ Back to main menu"
-    },
-    "shutdown": {
-        "en": "🚫 The bot is temporarily unavailable.",
-        "de": "🚫 Der Bot ist vorübergehend nicht verfügbar.",
-        "ru": "🚫 Бот временно недоступен.",
-        "uk": "🚫 Бот тимчасово недоступний."
+        "de": "⬅️ Zurück zum Hauptmenü",
+        "ru": "⬅️ Вернуться в главное меню",
+        "uk": "⬅️ Повернутися до головного меню"
     },
     "frame_request_message": {
         "en": "Send a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
@@ -205,34 +199,40 @@ translations = {
         "uk": "Ось ваша аватарка!"
     },
     "frame_warning_message": {
-        "en": "Sorry, your photo is of wrong type. Try again.",
-        "de": "Sorry, your photo is of wrong type. Try again.",
-        "ru": "Sorry, your photo is of wrong type. Try again.",
-        "uk": "Sorry, your photo is of wrong type. Try again."
+        "en": "Sorry, your photo is of the wrong type. Try again.",
+        "de": "Entschuldigung, Ihr Foto hat den falschen Typ. Versuchen Sie es erneut.",
+        "ru": "Извините, ваше фото неправильного формата. Попробуйте еще раз.",
+        "uk": "Вибачте, ваше фото неправильного типу. Спробуйте ще раз."
+    },
+    "frame_size_warning_message": {
+        "en": "Sorry, your photo is of the wrong size. Try again.",
+        "de": "Entschuldigung, Ihr Foto hat die falsche Größe. Versuchen Sie es erneut.",
+        "ru": "Извините, ваше фото неправильного размера. Попробуйте еще раз.",
+        "uk": "Вибачте ваше фото неправильного розміру. Спробуйте ще раз."
     },
     "frame_error_message": {
         "en": "Sorry, I couldn't process your photo. Please try again later.",
-        "de": "Sorry, I couldn't process your photo. Please try again later.",
-        "ru": "Sorry, I couldn't process your photo. Please try again later.",
-        "uk": "Sorry, I couldn't process your photo. Please try again later."
+        "de": "Entschuldigung, ich konnte Ihr Foto nicht verarbeiten. Bitte versuchen Sie es später erneut.",
+        "ru": "Извините, я не смог обработать ваше фото. Пожалуйста, попробуйте позже.",
+        "uk": "Вибачте, я не зміг обробити ваше фото. Будь ласка, спробуйте пізніше."
     },
     "no_photo_expected_message": {
-        "en": "Sorry, I wasn't expecting photo.",
-        "de": "Sorry, I wasn't expecting photo.",
-        "ru": "Sorry, I wasn't expecting photo.",
-        "uk": "Sorry, I wasn't expecting photo."
+        "en": "Sorry, I wasn't expecting a photo.",
+        "de": "Entschuldigung, ich habe kein Foto erwartet.",
+        "ru": "Извините, я не ожидал фотографию.",
+        "uk": "Вибачте, я не очікував фотографію."
     },
     "registering_admin_message": {
         "en": "Admin registration successful! Welcome!",
-        "de": "Admin registration successful! Welcome!",
-        "ru": "Admin registration successful! Welcome!",
-        "uk": "Admin registration successful! Welcome!"
+        "de": "Admin-Registrierung erfolgreich! Willkommen!",
+        "ru": "Регистрация администратора успешна! Добро пожаловать!",
+        "uk": "Реєстрація адміністратора успішна! Ласкаво просимо!"
     },
     "failed_admin_message": {
         "en": "Admin registration failed! Contact @eggcitedraccoon",
-        "de": "Admin registration failed! Contact @eggcitedraccoon",
-        "ru": "Admin registration failed! Contact @eggcitedraccoon",
-        "uk": "Admin registration failed! Contact @eggcitedraccoon"
+        "de": "Admin-Registrierung fehlgeschlagen! Kontaktieren Sie @eggcitedraccoon",
+        "ru": "Ошибка регистрации администратора! Свяжитесь с @eggcitedraccoon",
+        "uk": "Помилка реєстрації адміністратора! Зв'яжіться з @eggcitedraccoon"
     },
     "rate_limit_message": {
         "en": "You're making requests too quickly. Please wait {time} before trying again.",
@@ -240,25 +240,16 @@ translations = {
         "ru": "Вы отправляете запросы слишком быстро. Пожалуйста, подождите {time} перед следующей попыткой.",
         "uk": "Ви надсилаєте запити занадто швидко. Будь ласка, зачекайте {time} перед наступною спробою."
     },
-
-    "media_group_processing": {
-        "en": "Processing your photos. This may take a moment...",
-        "de": "Ihre Fotos werden verarbeitet. Dies kann einen Moment dauern...",
-        "ru": "Обработка ваших фотографий. Это может занять некоторое время...",
-        "uk": "Обробка ваших фотографій. Це може зайняти деякий час..."
-    },
-
-    "media_group_complete": {
-        "en": "All photos processed successfully!",
-        "de": "Alle Fotos wurden erfolgreich verarbeitet!",
-        "ru": "Все фотографии успешно обработаны!",
-        "uk": "Усі фотографії успішно оброблені!"
-    },
     "single_photo_request_message": {
         "en": "Please send a <b>single photo</b> (not an album) for adding a frame. I can only process one photo at a time.",
         "de": "Bitte sende ein <b>einzelnes Foto</b> (kein Album) für die Rahmenanwendung. Ich kann nur ein Foto auf einmal verarbeiten.",
         "ru": "Пожалуйста, отправьте <b>одну фотографию</b> (не альбом) для добавления рамки. Я могу обработать только одну фотографию за раз.",
-        "uk": "Будь ласка, надішліть <b>одне фото</b> (не альбом) для додавання рамки. Я можу обробити лише одне фото за раз.",
+        "uk": "Будь ласка, надішліть <b>одне фото</b> (не альбом) для додавання рамки. Я можу обробити лише одне фото за раз."
     },
-
+    "shutdown": {
+        "en": "🚫 The bot is temporarily unavailable.",
+        "de": "🚫 Der Bot ist vorübergehend nicht verfügbar.",
+        "ru": "🚫 Бот временно недоступен.",
+        "uk": "🚫 Бот тимчасово недоступний."
+    }
 }
