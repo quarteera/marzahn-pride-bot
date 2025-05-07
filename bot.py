@@ -30,13 +30,14 @@ load_dotenv(dotenv_path="./resources/secrets.env")
 class AdminAuthenticator:
     """Class for handling admin authentication and access control"""
 
-    def __init__(self, admin_ids, enable_shutdown=True):
-        self.admin_ids = admin_ids
-        self.enable_shutdown = enable_shutdown
+    def __init__(self,bot_config):
+        self.bot_config = bot_config
+        self.admin_ids = self.bot_config.ADMIN_IDS
+        self.enable_shutdown = self.bot_config.ENABLE_SHUTDOWN
 
     @staticmethod
     async def show_shutdown(update: Update, context: ContextTypes.DEFAULT_TYPE):
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
         user_id = update.effective_user.id
         try:
             if update.message:
@@ -194,7 +195,7 @@ class RateLimiter:
 
                 if not allowed:
                     # User is rate-limited
-                    lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+                    lang_code = BotConfig.get_lang_code(update,context)
                     minutes = wait_time // 60
                     seconds = wait_time % 60
 
@@ -258,6 +259,7 @@ class NetworkRetry:
 class BotConfig:
     """Class for storing bot configuration"""
     # Load from environment variables
+
     BOT_TOKEN = os.getenv("BOT_TOKEN")
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
@@ -267,8 +269,11 @@ class BotConfig:
     DEFAULT_LANGUAGE = "en"
     ENABLE_SHUTDOWN = True
 
+    def __init__(self):
+        self._load_admins()
+
     @classmethod
-    def load_admins(cls):
+    def _load_admins(cls):
         """Load admin IDs and names from the JSON file"""
         try:
             # Ensure the directory exists
@@ -350,6 +355,15 @@ class BotConfig:
             logger.error(f"Error removing admin ID: {e}")
             return False
 
+    @classmethod
+    def get_lang_code(cls, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Get the language code for a user"""
+        if context.user_data.get("lang"):
+            return context.user_data.get("lang")
+        elif update.effective_user.language_code:
+            return update.effective_user.language_code
+        else:
+            return cls.DEFAULT_LANGUAGE
 
 class UIBuilder:
     """Class for building UI elements like menus and keyboards"""
@@ -399,7 +413,7 @@ class MessageSender:
     async def send_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag,
                            markup=None, new_overwrite=False, new_state="menu", filepath=None):
         """Send or edit messages with proper error handling and button management"""
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
         message_text = translations[message_tag][lang_code]
         overwrite = context.user_data.get("overwrite", False)
 
@@ -579,7 +593,7 @@ class CommandHandlers:
 
     async def _description(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Send bot description"""
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
             update, context, "description_message",
             markup=self.ui_builder.main_menu(lang_code),
@@ -587,7 +601,7 @@ class CommandHandlers:
 
     async def _route(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show route map and information"""
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
             update, context, "route_message",
             markup=self.ui_builder.main_menu(lang_code),
@@ -597,7 +611,7 @@ class CommandHandlers:
 
     async def _festival(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show festival map and information"""
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
             update, context, "festival_message",
             markup=self.ui_builder.main_menu(lang_code),
@@ -607,7 +621,7 @@ class CommandHandlers:
 
     async def _send_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show help information with the map"""
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
             update, context, "help_message",
             markup=self.ui_builder.main_menu(lang_code),
@@ -617,7 +631,7 @@ class CommandHandlers:
 
     async def _frame(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /frame command"""
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
             update, context, "frame_request_message",
             markup=self.ui_builder.back_menu(lang_code), new_overwrite=True, new_state="frame"
@@ -628,7 +642,7 @@ class CommandHandlers:
         msg = update.message
         logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) sent a photo")
         state = context.user_data.get("state", "menu")
-        lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+        lang_code = BotConfig.get_lang_code(update,context)
 
         # Clean up old media group entries (once per session)
         self._cleanup_media_groups(context)
@@ -798,7 +812,7 @@ class CommandHandlers:
         # Check if the password matches
         if password == BotConfig.ADMIN_PASSWORD:
             logger.info(f"User {user_id} ({username}) provided correct admin password")
-            lang_code = context.user_data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+            lang_code = BotConfig.get_lang_code(update,context)
             # Add admin to configuration
             if BotConfig.add_admin(user_id, username):
                 logger.info(f"User {user_id} ({username}) added as admin successfully")
@@ -824,13 +838,10 @@ class MarzahnBot:
     def __init__(self):
         """Initialize bot components"""
         config_logger()
-        BotConfig.load_admins()
+        self.bot_config = BotConfig()
         # Initialize components
         self.network_retry = NetworkRetry()
-        self.admin_authenticator = AdminAuthenticator(
-            BotConfig.ADMIN_IDS,
-            enable_shutdown=BotConfig.ENABLE_SHUTDOWN
-        )
+        self.admin_authenticator = AdminAuthenticator(self.bot_config)
 
         # Initialize rate limiter
         self.rate_limiter = RateLimiter(
@@ -884,7 +895,6 @@ class MarzahnBot:
             self.setup_handlers(app)
 
             logger.info("Bot is running...")
-            print("Bot is running...")
             app.run_polling()
         except Exception as e:
             logger.critical(f"Bot crashed: {str(e)}")
