@@ -20,7 +20,7 @@ import socket
 from aiohttp import ClientError
 from mylogger import logger, config_logger
 from functools import wraps
-from add_frame import add_custom_frame, UnsupportedImageError
+from add_frame import add_custom_frame, UnsupportedImageError, ImageSizeError
 import json
 
 # Load environment variables from secrets file
@@ -682,10 +682,18 @@ class CommandHandlers:
                         route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
                         logger.info(
                             f"Photo from user {update.effective_user.id} ({update.effective_user.username}) with applied frame saved as {route_pic_path}")
-                    except UnsupportedImageError:
-                        logger.error(f"Unsupported image format for frame application")
+                    except UnsupportedImageError as e:
+                        logger.error(f"Unsupported image format: {e}")
                         await self.message_sender.send_message(
                             update, context, "frame_warning_message",
+                            markup=None,
+                            new_overwrite=False, new_state="frame")
+                        await self._frame(update, context)
+                        return
+                    except ImageSizeError as e:
+                        logger.error(f"Image size is unsupported: {e}")
+                        await self.message_sender.send_message(
+                            update, context, "frame_size_warning_message",
                             markup=None,
                             new_overwrite=False, new_state="frame")
                         await self._frame(update, context)
