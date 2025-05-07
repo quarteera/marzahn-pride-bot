@@ -200,13 +200,11 @@ class RateLimiter:
                     seconds = wait_time % 60
 
                     if minutes > 0:
-                        time_str = f"{minutes}m {seconds}s"
+                        time_str = f"{minutes}{translations['minutes'][lang_code]} {seconds}{translations['seconds'][lang_code]}"
                     else:
-                        time_str = f"{seconds}s"
+                        time_str = f"{seconds}{translations['seconds'][lang_code]}"
 
-                    rate_limit_message = translations.get("rate_limit_message", {}).get(
-                        lang_code, f"You're making requests too quickly. Please wait {time_str} before trying again."
-                    ).format(time=time_str)
+                    rate_limit_message = translations["rate_limit_message"][lang_code].format(time=time_str)
 
                     try:
                         if update.callback_query:

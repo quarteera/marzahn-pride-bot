@@ -237,7 +237,7 @@ translations = {
     "rate_limit_message": {
         "en": "You're making requests too quickly. Please wait {time} before trying again.",
         "de": "Sie senden zu viele Anfragen. Bitte warten Sie {time}, bevor Sie es erneut versuchen.",
-        "ru": "Вы отправляете запросы слишком быстро. Пожалуйста, подождите {time} перед следующей попыткой.",
+        "ru": "Вы отправляете запросы слишком часто. Пожалуйста, подождите {time} перед следующей попыткой.",
         "uk": "Ви надсилаєте запити занадто швидко. Будь ласка, зачекайте {time} перед наступною спробою."
     },
     "single_photo_request_message": {
@@ -251,5 +251,17 @@ translations = {
         "de": "🚫 Der Bot ist vorübergehend nicht verfügbar.",
         "ru": "🚫 Бот временно недоступен.",
         "uk": "🚫 Бот тимчасово недоступний."
+    },
+    "minutes":{
+        "en": "m",
+        "de": "m",
+        "ru": "м",
+        "uk": "х"
+    },
+    "seconds": {
+        "en": "s",
+        "de": "s",
+        "ru": "с",
+        "uk": "с"
     }
 }
