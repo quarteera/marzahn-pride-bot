@@ -3,11 +3,15 @@ import os
 
 
 class UnsupportedImageError(Exception):
-    pass
+    def __init__(self, *args, **kwargs):
+        pass
 
+class ImageSizeError(Exception):
+    def __init__(self, *args, **kwargs):
+        pass
 
 def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
-    # Check if input file exists
+    # Check if the input file exists
     if not os.path.isfile(image_path):
         raise FileNotFoundError(f"Image not found: {image_path}")
 
@@ -19,7 +23,7 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
 
     # Check dimensions
     if img.width < min_size or img.height != img.width:
-        raise UnsupportedImageError(f"Image is too small (min: {min_size}x{min_size} px)")
+        raise ImageSizeError(f"Image is too small (min: {min_size}x{min_size} px) or it's not square: {img.height}x{img.width}")
 
     # Load frame image
     frame_path = os.path.join("resources/frames", f"frame_{lang_code.lower()}.png")
@@ -32,7 +36,7 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
     # Composite the frame on top of the image
     combined = Image.alpha_composite(img, frame)
 
-    # Set output path
+    # Set the output path
     if output_path is None:
         base, ext = os.path.splitext(image_path)
         output_path = f"{base}_framed.png"
