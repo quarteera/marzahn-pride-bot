@@ -173,7 +173,7 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 /resources/secrets.env
-/bot_data.pkl
+/user_data/
 /logs/
 /resources/admin_ids.json
 /translation_extractor.py
