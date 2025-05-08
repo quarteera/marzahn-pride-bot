@@ -198,6 +198,12 @@ messages = {
         "ru": "🚫 Бот временно недоступен.",
         "uk": "🚫 Бот тимчасово недоступний."
     },
+    "no_such_command": {
+        "en": "Sorry, I don't know this command.",
+        "de": "Entschuldigung, ich kenne diesen Befehl nicht.",
+        "ru": "Извините, я не знаю такой команды.",
+        "uk": "Вибачте, я не знаю такої команди."
+    },
     "minutes": {
         "en": "m",
         "de": "m",

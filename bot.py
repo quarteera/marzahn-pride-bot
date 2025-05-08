@@ -412,12 +412,16 @@ class MessageSender:
         self.network_retry = network_retry
 
     async def send_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag,
-                           markup=None, new_overwrite=False, new_state="menu", filepath=None):
+                           markup=None, new_overwrite=False, new_state="menu", filepath=None, custom_message=None,
+                           parse_mode="HTML"):
         """Send or edit messages with proper error handling and button management"""
         user_id = update.effective_user.id
         username = update.effective_user.username
         lang_code = BotConfig.get_lang_code(update, context)
-        message_text = messages[message_tag][lang_code]
+        if message_tag:
+            message_text = messages[message_tag][lang_code]
+        else:
+            message_text = custom_message
         overwrite = context.user_data.get("overwrite", False)
 
         # Track feature usage via message tag in metrics
@@ -454,21 +458,21 @@ class MessageSender:
                             update.callback_query.edit_message_text,
                             message_text,
                             reply_markup=markup,
-                            parse_mode="HTML"
+                            parse_mode=parse_mode
                         )
                     else:
                         msg = await self.network_retry.retry_on_exception(
                             update.callback_query.message.reply_text,
                             text=message_text,
                             reply_markup=markup,
-                            parse_mode="HTML"
+                            parse_mode=parse_mode
                         )
                 elif update.message:
                     msg = await self.network_retry.retry_on_exception(
                         update.message.reply_text,
                         message_text,
                         reply_markup=markup,
-                        parse_mode="HTML"
+                        parse_mode=parse_mode
                     )
                 else:
                     logger.warning(
@@ -480,7 +484,7 @@ class MessageSender:
                         update.callback_query.message.reply_photo,
                         photo=filepath,
                         caption=message_text,
-                        parse_mode="HTML",
+                        parse_mode=parse_mode,
                         reply_markup=markup
                     )
                 elif update.message:
@@ -488,7 +492,7 @@ class MessageSender:
                         update.message.reply_photo,
                         photo=filepath,
                         caption=message_text,
-                        parse_mode="HTML",
+                        parse_mode=parse_mode,
                         reply_markup=markup
                     )
                 else:
@@ -830,7 +834,11 @@ class CommandHandlers:
             case "frame":
                 await self._frame(update, context)
             case _:
-                pass
+                lang_code = BotConfig.get_lang_code(update, context)
+                await self.message_sender.send_message(
+                    update, context, "no_such_command",
+                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
+                )
 
     async def add_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """
@@ -846,7 +854,14 @@ class CommandHandlers:
         # Check if there's a text after the command
         if len(parts) < 2:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin without providing a password")
-            await AdminAuthenticator.show_shutdown(update, context)
+            if BotConfig.ENABLE_SHUTDOWN:
+                await AdminAuthenticator.show_shutdown(update, context)
+            else:
+                lang_code = BotConfig.get_lang_code(update, context)
+                await self.message_sender.send_message(
+                    update, context, "no_such_command",
+                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
+                )
             return
         # Extract the password
         password = parts[1].strip()
@@ -869,27 +884,46 @@ class CommandHandlers:
                 )
         else:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin with incorrect password")
-            await AdminAuthenticator.show_shutdown(update, context)
+            if BotConfig.ENABLE_SHUTDOWN:
+                await AdminAuthenticator.show_shutdown(update, context)
+            else:
+                lang_code = BotConfig.get_lang_code(update, context)
+                await self.message_sender.send_message(
+                    update, context, "no_such_command",
+                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
+                )
+            return
         return
 
     # Add a new admin command to generate and return metrics report
-    @staticmethod
-    async def get_metrics_report(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def get_metrics_report(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Generate and send a metrics report (admin only)"""
         user_id = update.effective_user.id
 
         # Check if user is admin
         if user_id not in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
-            await AdminAuthenticator.show_shutdown(update, context)
+            if BotConfig.ENABLE_SHUTDOWN:
+                await AdminAuthenticator.show_shutdown(update, context)
+            else:
+                lang_code = BotConfig.get_lang_code(update, context)
+                await self.message_sender.send_message(
+                    update, context, "no_such_command",
+                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
+                )
             return
 
         try:
             from mylogger import metrics
             report = metrics.generate_daily_report()
-            await update.message.reply_text(f"```\n{report}\n```", parse_mode="Markdown")
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=self.ui_builder.back_menu("en"), new_overwrite=False, new_state="menu", filepath=None,
+                custom_message=f"```\n{report}\n```", parse_mode="Markdown"
+            )
         except Exception as e:
             logger.error(f"Failed to generate metrics report: {e}")
             await update.message.reply_text(f"Error generating report: {str(e)}")
+
 
 class MarzahnBot:
     """Main bot class that orchestrates all components"""
