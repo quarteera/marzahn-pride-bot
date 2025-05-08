@@ -374,8 +374,8 @@ class UIBuilder:
         """Generate the main menu with buttons based on the user's language"""
         menu = [
             [InlineKeyboardButton(buttons["help"][lang_code], callback_data='help')],
-            # [InlineKeyboardButton(buttons["festival"][lang_code], callback_data='festival'),
-            [InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
+            [InlineKeyboardButton(buttons["festival"][lang_code], callback_data='festival'),
+             InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
             [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
              InlineKeyboardButton(buttons["language"][lang_code], callback_data='language')],
             [InlineKeyboardButton(buttons["frame"][lang_code], callback_data='frame')],
