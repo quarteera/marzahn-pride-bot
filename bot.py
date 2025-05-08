@@ -30,14 +30,14 @@ load_dotenv(dotenv_path="./resources/secrets.env")
 class AdminAuthenticator:
     """Class for handling admin authentication and access control"""
 
-    def __init__(self,bot_config):
+    def __init__(self, bot_config):
         self.bot_config = bot_config
         self.admin_ids = self.bot_config.ADMIN_IDS
         self.enable_shutdown = self.bot_config.ENABLE_SHUTDOWN
 
     @staticmethod
     async def show_shutdown(update: Update, context: ContextTypes.DEFAULT_TYPE):
-        lang_code = BotConfig.get_lang_code(update,context)
+        lang_code = BotConfig.get_lang_code(update, context)
         user_id = update.effective_user.id
         try:
             if update.message:
@@ -195,7 +195,7 @@ class RateLimiter:
 
                 if not allowed:
                     # User is rate-limited
-                    lang_code = BotConfig.get_lang_code(update,context)
+                    lang_code = BotConfig.get_lang_code(update, context)
                     minutes = wait_time // 60
                     seconds = wait_time % 60
 
@@ -213,9 +213,11 @@ class RateLimiter:
                         elif update.message:
                             await self.network_retry.retry_on_exception(update.message.reply_text, rate_limit_message)
                     except Exception as e:
-                        logger.error(f"Failed to send rate limit message to user {user_id} ({update.effective_user.username}): {e}")
+                        logger.error(
+                            f"Failed to send rate limit message to user {user_id} ({update.effective_user.username}): {e}")
 
-                    logger.warning(f"Rate limit applied to user {user_id} ({update.effective_user.username}) (Wait: {wait_time}s)")
+                    logger.warning(
+                        f"Rate limit applied to user {user_id} ({update.effective_user.username}) (Wait: {wait_time}s)")
                     return None
 
                 # If not rate limited, proceed with the handler
@@ -363,6 +365,7 @@ class BotConfig:
         else:
             return cls.DEFAULT_LANGUAGE
 
+
 class UIBuilder:
     """Class for building UI elements like menus and keyboards"""
 
@@ -411,9 +414,18 @@ class MessageSender:
     async def send_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag,
                            markup=None, new_overwrite=False, new_state="menu", filepath=None):
         """Send or edit messages with proper error handling and button management"""
-        lang_code = BotConfig.get_lang_code(update,context)
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+        lang_code = BotConfig.get_lang_code(update, context)
         message_text = messages[message_tag][lang_code]
         overwrite = context.user_data.get("overwrite", False)
+
+        # Track feature usage via message tag in metrics
+        if update.callback_query:
+            from mylogger import metrics
+            callback_data = update.callback_query.data
+            if callback_data:
+                metrics.log_callback(user_id, username, callback_data)
 
         chat_id = update.effective_chat.id
         old_msg_id = context.user_data.get("last_msg_id", None)
@@ -433,7 +445,8 @@ class MessageSender:
                     logger.warning(f"Could not remove old buttons: {e}")
 
             # Send or edit the message based on context
-            logger.info(f"Sending {message_tag} to user {update.effective_user.id} ({update.effective_user.username}) in {lang_code}")
+            logger.info(
+                f"Sending {message_tag} to user {update.effective_user.id} ({update.effective_user.username}) in {lang_code}")
             if filepath is None:
                 if update.callback_query:
                     if overwrite:
@@ -493,9 +506,11 @@ class MessageSender:
             context.user_data["state"] = new_state
         except Exception as e:
             logger.error(f"Failed to send {message_tag}: {str(e)}")
+            # Log error in metrics
+            from mylogger import metrics
+            metrics.log_error(user_id, username, "message_send_error", f"{message_tag}: {str(e)}")
 
 
-# noinspection PyTypeChecker
 class CommandHandlers:
     """Class for handling bot commands and callbacks"""
 
@@ -532,14 +547,23 @@ class CommandHandlers:
 
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle start command - entry point for new users"""
-        logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) started the bot")
-        # Check if a user has a language preference already
-        if context.user_data.get("lang"):
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+        logger.info(f"User {user_id} ({username}) started the bot")
+
+        # Track command usage in metrics
+        from mylogger import metrics
+        metrics.log_command(user_id, username, "/start")
+
+        # Check if this is a new user (by checking context.user_data)
+        is_new_user = not bool(context.user_data)
+        if is_new_user:
+            metrics.start_session(user_id, username, is_new_user=True)
+            # New user, send language picker first
+            # await self._send_language_menu(update, context, from_start=True)
+        else:
             # User already has a language, send description directly
             await self._description(update, context)
-        else:
-            # New user, send language picker first
-            await self._send_language_menu(update, context, from_start=True)
 
     async def _send_language_menu(self, update: Update, context: ContextTypes.DEFAULT_TYPE, from_start=False):
         """Display language selection menu"""
@@ -557,8 +581,11 @@ class CommandHandlers:
     async def _set_language(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Process language selection from buttons"""
         query = update.callback_query
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
         try:
-            logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) selecting language")
+            logger.info(f"User {user_id} ({username}) selecting language")
             await NetworkRetry.retry_on_exception(query.answer)
 
             callback_data = query.data
@@ -567,7 +594,11 @@ class CommandHandlers:
             # Extract language code from callback data
             lang_code = callback_data.replace("lang_", "").replace("_start", "")
             context.user_data["lang"] = lang_code
-            logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) selected language: {lang_code}")
+            logger.info(f"User {user_id} ({username}) selected language: {lang_code}")
+
+            # Log language selection in metrics
+            from mylogger import metrics
+            metrics.log_language_choice(user_id, username, lang_code)
 
             # Update or send a message based on context
             if from_start:
@@ -588,10 +619,13 @@ class CommandHandlers:
                 )
         except Exception as e:
             logger.error(f"Failed to set language: {str(e)}")
+            # Log error in metrics
+            from mylogger import metrics
+            metrics.log_error(user_id, username, "set_language_error", str(e))
 
     async def _description(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Send bot description"""
-        lang_code = BotConfig.get_lang_code(update,context)
+        lang_code = BotConfig.get_lang_code(update, context)
         await self.message_sender.send_message(
             update, context, "description",
             markup=self.ui_builder.main_menu(lang_code),
@@ -599,7 +633,7 @@ class CommandHandlers:
 
     async def _route(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show route map and information"""
-        lang_code = BotConfig.get_lang_code(update,context)
+        lang_code = BotConfig.get_lang_code(update, context)
         await self.message_sender.send_message(
             update, context, "route",
             markup=self.ui_builder.main_menu(lang_code),
@@ -609,7 +643,7 @@ class CommandHandlers:
 
     async def _festival(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show festival map and information"""
-        lang_code = BotConfig.get_lang_code(update,context)
+        lang_code = BotConfig.get_lang_code(update, context)
         await self.message_sender.send_message(
             update, context, "festival",
             markup=self.ui_builder.main_menu(lang_code),
@@ -619,7 +653,7 @@ class CommandHandlers:
 
     async def _send_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show help information with the map"""
-        lang_code = BotConfig.get_lang_code(update,context)
+        lang_code = BotConfig.get_lang_code(update, context)
         await self.message_sender.send_message(
             update, context, "help",
             markup=self.ui_builder.main_menu(lang_code),
@@ -629,7 +663,7 @@ class CommandHandlers:
 
     async def _frame(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /frame command"""
-        lang_code = BotConfig.get_lang_code(update,context)
+        lang_code = BotConfig.get_lang_code(update, context)
         await self.message_sender.send_message(
             update, context, "frame_request",
             markup=self.ui_builder.back_menu(lang_code), new_overwrite=True, new_state="frame"
@@ -638,9 +672,17 @@ class CommandHandlers:
     async def _handle_photo(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle photo messages"""
         msg = update.message
-        logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) sent a photo")
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
+        logger.info(f"User {user_id} ({username}) sent a photo")
+
+        # Log photo submission in metrics
+        from mylogger import metrics
+        metrics.log_photo_submission(user_id, username)
+
         state = context.user_data.get("state", "menu")
-        lang_code = BotConfig.get_lang_code(update,context)
+        lang_code = BotConfig.get_lang_code(update, context)
 
         # Clean up old media group entries (once per session)
         self._cleanup_media_groups(context)
@@ -687,7 +729,8 @@ class CommandHandlers:
 
                     # Save the file
                     await self.message_sender.network_retry.retry_on_exception(file.download_to_drive, filename)
-                    logger.info(f"Photo from user {update.effective_user.id} ({update.effective_user.username}) saved as {filename}")
+                    logger.info(
+                        f"Photo from user {update.effective_user.id} ({update.effective_user.username}) saved as {filename}")
 
                     # Apply frame
                     try:
@@ -810,7 +853,7 @@ class CommandHandlers:
         # Check if the password matches
         if password == BotConfig.ADMIN_PASSWORD:
             logger.info(f"User {user_id} ({username}) provided correct admin password")
-            lang_code = BotConfig.get_lang_code(update,context)
+            lang_code = BotConfig.get_lang_code(update, context)
             # Add admin to configuration
             if BotConfig.add_admin(user_id, username):
                 logger.info(f"User {user_id} ({username}) added as admin successfully")
@@ -829,6 +872,24 @@ class CommandHandlers:
             await AdminAuthenticator.show_shutdown(update, context)
         return
 
+    # Add a new admin command to generate and return metrics report
+    @staticmethod
+    async def get_metrics_report(update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Generate and send a metrics report (admin only)"""
+        user_id = update.effective_user.id
+
+        # Check if user is admin
+        if user_id not in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
+            await AdminAuthenticator.show_shutdown(update, context)
+            return
+
+        try:
+            from mylogger import metrics
+            report = metrics.generate_daily_report()
+            await update.message.reply_text(f"```\n{report}\n```", parse_mode="Markdown")
+        except Exception as e:
+            logger.error(f"Failed to generate metrics report: {e}")
+            await update.message.reply_text(f"Error generating report: {str(e)}")
 
 class MarzahnBot:
     """Main bot class that orchestrates all components"""
@@ -869,6 +930,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("festival", self.command_handlers.festival))
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
+        app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         app.add_handler(MessageHandler(filters.TEXT,
                                        self.command_handlers.handle_text_msg))  # handle all not handled messages with the start function
@@ -886,7 +948,7 @@ class MarzahnBot:
         try:
             logger.info("Starting bot")
             # Set up persistence to save user data between restarts
-            persistence = PicklePersistence(filepath="bot_data.pkl")
+            persistence = PicklePersistence(filepath="./user_data/bot_data.pkl")
             app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).persistence(persistence).build()
 
             # Set up handlers

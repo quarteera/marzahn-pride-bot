@@ -5,18 +5,239 @@ import os
 import shutil
 import signal
 import sys
+import json
+from datetime import datetime
 from logging.handlers import TimedRotatingFileHandler
+from collections import Counter
 
+# Create the enhanced logger
 logger = logging.getLogger("Marzahn-Pride-Bot")
 
 
+# User engagement metrics storage
+class UserMetricsTracker:
+    """Class for tracking user engagement metrics"""
+
+    def __init__(self, metrics_dir="/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/metrics"):
+        self.metrics_dir = metrics_dir
+        self.daily_metrics_file = os.path.join(metrics_dir, f"daily_metrics_{datetime.now().strftime('%Y-%m-%d')}.json")
+        self.active_sessions = {}  # {user_id: {"start_time": timestamp, "actions": []}}
+        self.command_counts = Counter()
+        self.feature_usage = Counter()
+        self.language_usage = Counter()
+        self.daily_users = set()
+        self.new_users = set()
+        self.photo_submissions = Counter()  # {user_id: count}
+        self.session_durations = []  # List of session durations in seconds
+
+        # Create metrics directory if it doesn't exist
+        os.makedirs(metrics_dir, exist_ok=True)
+
+        # Load today's metrics if file exists
+        self._load_daily_metrics()
+
+        # Schedule daily metrics saving
+        atexit.register(self.save_metrics)
+
+    def _load_daily_metrics(self):
+        """Load metrics from today's file if it exists"""
+        if os.path.exists(self.daily_metrics_file):
+            try:
+                with open(self.daily_metrics_file, 'r') as f:
+                    data = json.load(f)
+                    self.command_counts = Counter(data.get('command_counts', {}))
+                    self.feature_usage = Counter(data.get('feature_usage', {}))
+                    self.language_usage = Counter(data.get('language_usage', {}))
+                    self.daily_users = set(data.get('daily_users', []))
+                    self.new_users = set(data.get('new_users', []))
+                    self.photo_submissions = Counter(data.get('photo_submissions', {}))
+                    self.session_durations = data.get('session_durations', [])
+                    logger.info(f"Loaded daily metrics from {self.daily_metrics_file}")
+            except Exception as e:
+                logger.error(f"Failed to load daily metrics: {e}")
+
+    def save_metrics(self):
+        """Save current metrics to file"""
+        try:
+            # Close any active sessions
+            current_time = datetime.now().timestamp()
+            for user_id, session in list(self.active_sessions.items()):
+                self.end_session(user_id)
+
+            metrics_data = {
+                'date': datetime.now().strftime('%Y-%m-%d'),
+                'command_counts': dict(self.command_counts),
+                'feature_usage': dict(self.feature_usage),
+                'language_usage': dict(self.language_usage),
+                'unique_users': len(self.daily_users),
+                'daily_users': list(self.daily_users),
+                'new_users': list(self.new_users),
+                'photo_submissions': dict(self.photo_submissions),
+                'session_durations': self.session_durations,
+                'avg_session_duration': sum(self.session_durations) / len(
+                    self.session_durations) if self.session_durations else 0
+            }
+
+            with open(self.daily_metrics_file, 'w') as f:
+                json.dump(metrics_data, f, indent=2)
+
+            logger.info(f"Saved daily metrics to {self.daily_metrics_file}")
+        except Exception as e:
+            logger.error(f"Failed to save metrics: {e}")
+
+    def start_session(self, user_id, username, is_new_user=False):
+        """Record the start of a user session"""
+        current_time = datetime.now().timestamp()
+
+        # If already in a session, end it first
+        if user_id in self.active_sessions:
+            self.end_session(user_id)
+
+        self.active_sessions[user_id] = {
+            "start_time": current_time,
+            "username": username,
+            "actions": []
+        }
+
+        # Track unique daily users
+        self.daily_users.add(user_id)
+
+        # Track new users
+        if is_new_user:
+            self.new_users.add(user_id)
+            logger.info(f"New user: {user_id} ({username})")
+
+    def end_session(self, user_id):
+        """End a user session and calculate duration"""
+        if user_id in self.active_sessions:
+            current_time = datetime.now().timestamp()
+            session = self.active_sessions[user_id]
+            duration = current_time - session["start_time"]
+
+            # Only count if session was reasonably long (more than 5 seconds)
+            if duration > 5:
+                self.session_durations.append(duration)
+                logger.info(
+                    f"Session ended for user {user_id} ({session['username']}). Duration: {duration:.2f}s with {len(session['actions'])} actions")
+
+            del self.active_sessions[user_id]
+
+    def log_command(self, user_id, username, command):
+        """Log command usage"""
+        if user_id not in self.active_sessions:
+            self.start_session(user_id, username)
+
+        self.command_counts[command] += 1
+        self.active_sessions[user_id]["actions"].append({
+            "type": "command",
+            "command": command,
+            "timestamp": datetime.now().timestamp()
+        })
+
+    def log_callback(self, user_id, username, callback_data):
+        """Log callback query usage"""
+        if user_id not in self.active_sessions:
+            self.start_session(user_id, username)
+
+        self.feature_usage[callback_data] += 1
+        self.active_sessions[user_id]["actions"].append({
+            "type": "callback",
+            "callback": callback_data,
+            "timestamp": datetime.now().timestamp()
+        })
+
+    def log_language_choice(self, user_id, username, language):
+        """Log language selection"""
+        if user_id not in self.active_sessions:
+            self.start_session(user_id, username)
+
+        self.language_usage[language] += 1
+        self.active_sessions[user_id]["actions"].append({
+            "type": "language",
+            "language": language,
+            "timestamp": datetime.now().timestamp()
+        })
+
+    def log_photo_submission(self, user_id, username):
+        """Log photo submission for framing"""
+        if user_id not in self.active_sessions:
+            self.start_session(user_id, username)
+
+        self.photo_submissions[user_id] += 1
+        self.active_sessions[user_id]["actions"].append({
+            "type": "photo",
+            "timestamp": datetime.now().timestamp()
+        })
+
+    def generate_daily_report(self):
+        """Generate a report of today's metrics"""
+        now = datetime.now()
+        total_users = len(self.daily_users)
+        new_users_count = len(self.new_users)
+        total_commands = sum(self.command_counts.values())
+        total_callbacks = sum(self.feature_usage.values())
+        total_photos = sum(self.photo_submissions.values())
+
+        report = f"Daily Report for {now.strftime('%Y-%m-%d')}\n"
+        report += f"Total Users: {total_users} (New: {new_users_count})\n"
+        report += f"Total Commands: {total_commands}\n"
+        report += f"Total Button Clicks: {total_callbacks}\n"
+        report += f"Total Photos Processed: {total_photos}\n"
+
+        if self.session_durations:
+            avg_duration = sum(self.session_durations) / len(self.session_durations)
+            report += f"Average Session Duration: {avg_duration:.2f} seconds\n"
+
+        # Most popular commands
+        if self.command_counts:
+            report += "\nTop Commands:\n"
+            for cmd, count in self.command_counts.most_common(5):
+                report += f"  {cmd}: {count}\n"
+
+        # Most popular features
+        if self.feature_usage:
+            report += "\nTop Features:\n"
+            for feature, count in self.feature_usage.most_common(5):
+                report += f"  {feature}: {count}\n"
+
+        # Language distribution
+        if self.language_usage:
+            total_lang = sum(self.language_usage.values())
+            report += "\nLanguage Distribution:\n"
+            for lang, count in self.language_usage.most_common():
+                percentage = (count / total_lang) * 100 if total_lang > 0 else 0
+                report += f"  {lang}: {count} ({percentage:.1f}%)\n"
+
+        return report
+
+    def log_error(self, user_id, username, error_type, details):
+        """Log user-facing errors for analysis"""
+        if user_id not in self.active_sessions:
+            self.start_session(user_id, username)
+
+        self.active_sessions[user_id]["actions"].append({
+            "type": "error",
+            "error_type": error_type,
+            "details": details,
+            "timestamp": datetime.now().timestamp()
+        })
+        logger.error(f"User {user_id} ({username}) experienced {error_type}: {details}")
+
+
+# Global metrics tracker instance
+metrics = UserMetricsTracker()
+
+
 def config_logger():
-    global logger
+    global logger, metrics
     # Configure logging
     # Set the logger to the lowest level you want to capture (INFO)
     logger.setLevel(logging.INFO)
     # Base log directory
     log_dir = "/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/logs"
+
+    # Create directories if they don't exist
+    os.makedirs(log_dir, exist_ok=True)
 
     # Compress rotated logs function
     def compress_rotated_log(source, dest):
@@ -62,10 +283,19 @@ def config_logger():
 
     # Register shutdown handlers to log when the bot is turned off
     def shutdown_handler():
-        logger.info("Bot is turned off...")
+        logger.info("Bot is turning off...")
+
+        # Generate and log final metrics report
+        if metrics:
+            daily_report = metrics.generate_daily_report()
+            logger.info(f"Daily metrics report:\n{daily_report}")
+            metrics.save_metrics()
+
         # Ensure logs are flushed
         for handler in logger.handlers:
             handler.flush()
+
+        logger.info("Bot shutdown complete")
 
     # Register the function to be called on normal program termination
     atexit.register(shutdown_handler)
@@ -78,3 +308,21 @@ def config_logger():
     # Register for common termination signals
     signal.signal(signal.SIGINT, signal_handler)  # Ctrl+C
     signal.signal(signal.SIGTERM, signal_handler)  # Terminal termination
+
+    logger.info("Logger and metrics system initialized")
+
+    # Setup automatic daily report generation
+    def schedule_daily_report():
+        if metrics:
+            daily_report = metrics.generate_daily_report()
+            report_path = os.path.join(metrics.metrics_dir, f"report_{datetime.now().strftime('%Y-%m-%d')}.txt")
+
+            try:
+                with open(report_path, 'w') as f:
+                    f.write(daily_report)
+                logger.info(f"Daily report generated and saved to {report_path}")
+            except Exception as e:
+                logger.error(f"Failed to save daily report: {e}")
+
+    # Register daily report generation at shutdown
+    atexit.register(schedule_daily_report)
