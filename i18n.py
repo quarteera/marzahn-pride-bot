@@ -17,7 +17,7 @@ messages = {
             "Marzahn Pride is a space of solidarity, acceptance, and dialogue. We march for the freedom to be ourselves and for a world where everyone belongs. Join us!"),
         "de": (
             "<b>Dieser Bot hilft dir, über alles rund um den Marzahn Pride 2025 auf dem Laufenden zu bleiben:</b> Programm, Route, Sicherheit und wichtige Updates.\n\n"
-            "Der Pride in Marzahn ist ein Ort der Solidarität, Akzeptanz und des Dialogs. Wir gehen auf die Straße für die Freiheit, wir selbst zu sein, und für eine Welt, in der alle ihren Platz haben. Mach mit!"),
+            "Der Pride in Marzahn ist ein Raum der Solidarität, Akzeptanz und des Dialogs. Wir gehen auf die Straße für die Freiheit, wir selbst zu sein, und für eine Welt, in der alle ihren Platz haben. Mach mit!"),
         "ru": (
             "<b>Этот бот поможет тебе быть в курсе всего, что связано с Марцан Прайдом 2025:</b> программа, маршрут, безопасность и важные обновления.\n\n"
             "Прайд в Марцане — это пространство солидарности, принятия и диалога. Мы выходим на улицы ради свободы быть собой и ради мира, где есть место каждому. Присоединяйся!"),
@@ -101,10 +101,10 @@ messages = {
         ),
     },
     "festival": {
-        "en": "Festival",
-        "de": "Strassenfest",
-        "ru": "Фестиваль",
-        "uk": "Фестиваль"
+        "en": "<b>Festival</b>\n\n<i>Here will be the schedule of the festival.</i>",
+        "de": "<b>Strassenfest</b>\n\n<i>Hier finden Sie den Zeitplan des Straßenfests.</i>",
+        "ru": "<b>Фестиваль</b>\n\n<i>Здесь будет расписание фестиваля.</i>",
+        "uk": "<b>Фестиваль</b>\n\n<i>Тут буде розклад фестивалю.</i>"
     },
     "help": {
         "en": ("<b>Info & Safety</b>\n\n"
@@ -114,7 +114,7 @@ messages = {
                "<b>110</b> — Police\n\n"
                "If you need help, approach a police officer or someone in a yellow vest."),
         "de": ("<b>Hilfe und Sicherheit</b>\n\n"
-               "Hier ist der Plan mit Toiletten, Wasserstellen und Erste-Hilfe-Stationen.\n\n"
+               "Auf dem folgenden Plan sind Toiletten, Trinkwasserstellen und Erste- Hilfe- Stationen gekennzeichnet.\n\n"
                "Notrufnummern in Deutschland:\n"
                "<b>112</b> — Feuerwehr und Rettungsdienst\n"
                "<b>110</b> — Polizei\n\n"
