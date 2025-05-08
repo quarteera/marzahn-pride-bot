@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 import os
 import asyncio
 from datetime import datetime
-from i18n import translations
+from i18n import messages, buttons
 import socket
 from aiohttp import ClientError
 from mylogger import logger, config_logger
@@ -41,9 +41,9 @@ class AdminAuthenticator:
         user_id = update.effective_user.id
         try:
             if update.message:
-                await update.message.reply_text(translations["shutdown"][lang_code])
+                await update.message.reply_text(messages["shutdown"][lang_code])
             elif update.callback_query:
-                await update.callback_query.answer(translations["shutdown"][lang_code], show_alert=True)
+                await update.callback_query.answer(messages["shutdown"][lang_code], show_alert=True)
         except Exception as e:
             logger.error(f"Failed to notify user {user_id} ({update.effective_user.username}): {e}")
 
@@ -200,11 +200,11 @@ class RateLimiter:
                     seconds = wait_time % 60
 
                     if minutes > 0:
-                        time_str = f"{minutes}{translations['minutes'][lang_code]} {seconds}{translations['seconds'][lang_code]}"
+                        time_str = f"{minutes}{messages['minutes'][lang_code]} {seconds}{messages['seconds'][lang_code]}"
                     else:
-                        time_str = f"{seconds}{translations['seconds'][lang_code]}"
+                        time_str = f"{seconds}{messages['seconds'][lang_code]}"
 
-                    rate_limit_message = translations["rate_limit_message"][lang_code].format(time=time_str)
+                    rate_limit_message = messages["rate_limit"][lang_code].format(time=time_str)
 
                     try:
                         if update.callback_query:
@@ -370,13 +370,13 @@ class UIBuilder:
     def main_menu(lang_code):
         """Generate the main menu with buttons based on the user's language"""
         menu = [
-            [InlineKeyboardButton(translations["help_button"][lang_code], callback_data='help')],
-            # [InlineKeyboardButton(translations["festival_button"][lang_code], callback_data='festival'),
-            [InlineKeyboardButton(translations["route_button"][lang_code], callback_data='route')],
-            [InlineKeyboardButton(translations["description_button"][lang_code], callback_data='description'),
-             InlineKeyboardButton(translations["language_button"][lang_code], callback_data='language')],
-            [InlineKeyboardButton(translations["frame_button"][lang_code], callback_data='frame')],
-            [InlineKeyboardButton(translations["donate_button"][lang_code],
+            [InlineKeyboardButton(buttons["help"][lang_code], callback_data='help')],
+            # [InlineKeyboardButton(buttons["festival"][lang_code], callback_data='festival'),
+            [InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
+            [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
+             InlineKeyboardButton(buttons["language"][lang_code], callback_data='language')],
+            [InlineKeyboardButton(buttons["frame"][lang_code], callback_data='frame')],
+            [InlineKeyboardButton(buttons["donate"][lang_code],
                                   url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
         ]
         return InlineKeyboardMarkup(menu)
@@ -385,13 +385,13 @@ class UIBuilder:
     def language_menu(from_start=False):
         """Create language selection buttons"""
         keyboard = [
-            [InlineKeyboardButton(translations["language_menu_button"]["en"],
+            [InlineKeyboardButton(buttons["language_menu"]["en"],
                                   callback_data=f'lang_en{"_start" if from_start else ""}')],
-            [InlineKeyboardButton(translations["language_menu_button"]["de"],
+            [InlineKeyboardButton(buttons["language_menu"]["de"],
                                   callback_data=f'lang_de{"_start" if from_start else ""}')],
-            [InlineKeyboardButton(translations["language_menu_button"]["ru"],
+            [InlineKeyboardButton(buttons["language_menu"]["ru"],
                                   callback_data=f'lang_ru{"_start" if from_start else ""}')],
-            [InlineKeyboardButton(translations["language_menu_button"]["uk"],
+            [InlineKeyboardButton(buttons["language_menu"]["uk"],
                                   callback_data=f'lang_uk{"_start" if from_start else ""}')],
         ]
         return InlineKeyboardMarkup(keyboard)
@@ -399,7 +399,7 @@ class UIBuilder:
     @staticmethod
     def back_menu(lang_code):
         return InlineKeyboardMarkup(
-            [[InlineKeyboardButton(translations["back_button"][lang_code], callback_data='description')]])
+            [[InlineKeyboardButton(buttons["back"][lang_code], callback_data='description')]])
 
 
 class MessageSender:
@@ -412,7 +412,7 @@ class MessageSender:
                            markup=None, new_overwrite=False, new_state="menu", filepath=None):
         """Send or edit messages with proper error handling and button management"""
         lang_code = BotConfig.get_lang_code(update,context)
-        message_text = translations[message_tag][lang_code]
+        message_text = messages[message_tag][lang_code]
         overwrite = context.user_data.get("overwrite", False)
 
         chat_id = update.effective_chat.id
@@ -545,7 +545,7 @@ class CommandHandlers:
         """Display language selection menu"""
         markup = self.ui_builder.language_menu(from_start)
         await self.message_sender.send_message(
-            update, context, "language_menu_message",
+            update, context, "language_menu",
             markup=markup, new_overwrite=True, new_state="menu"
         )
 
@@ -572,17 +572,17 @@ class CommandHandlers:
             # Update or send a message based on context
             if from_start:
                 await self.message_sender.send_message(
-                    update, context, "language_chosen_message",
+                    update, context, "language_chosen",
                     markup=None, new_overwrite=False, new_state="menu"
                 )
                 await self.message_sender.send_message(
-                    update, context, "description_message",
+                    update, context, "description",
                     markup=self.ui_builder.main_menu(lang_code),
                     new_overwrite=True, new_state="menu"
                 )
             else:
                 await self.message_sender.send_message(
-                    update, context, "language_chosen_message",
+                    update, context, "language_chosen",
                     markup=self.ui_builder.main_menu(lang_code),
                     new_overwrite=True, new_state="menu"
                 )
@@ -593,7 +593,7 @@ class CommandHandlers:
         """Send bot description"""
         lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
-            update, context, "description_message",
+            update, context, "description",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=True, new_state="menu")
 
@@ -601,7 +601,7 @@ class CommandHandlers:
         """Show route map and information"""
         lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
-            update, context, "route_message",
+            update, context, "route",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
             filepath=f"./resources/maps/marzahn-pride-route-{lang_code}.png"
@@ -611,7 +611,7 @@ class CommandHandlers:
         """Show festival map and information"""
         lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
-            update, context, "festival_message",
+            update, context, "festival",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
             filepath="./resources/maps/festival_map.png"
@@ -621,7 +621,7 @@ class CommandHandlers:
         """Show help information with the map"""
         lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
-            update, context, "help_message",
+            update, context, "help",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
             filepath="./resources/maps/help_map.png"
@@ -631,7 +631,7 @@ class CommandHandlers:
         """Handle /frame command"""
         lang_code = BotConfig.get_lang_code(update,context)
         await self.message_sender.send_message(
-            update, context, "frame_request_message",
+            update, context, "frame_request",
             markup=self.ui_builder.back_menu(lang_code), new_overwrite=True, new_state="frame"
         )
 
@@ -647,7 +647,7 @@ class CommandHandlers:
 
         if state == "menu":
             await self.message_sender.send_message(
-                update, context, "no_photo_expected_message",
+                update, context, "no_photo_expected",
                 markup=None,
                 new_overwrite=False, new_state="menu")
             await self._description(update, context)
@@ -669,7 +669,7 @@ class CommandHandlers:
 
                     # Send the message requesting a single photo instead
                     await self.message_sender.send_message(
-                        update, context, "single_photo_request_message",
+                        update, context, "single_photo_request",
                         markup=self.ui_builder.back_menu(lang_code),
                         new_overwrite=True, new_state="frame")
                     return
@@ -697,7 +697,7 @@ class CommandHandlers:
                     except UnsupportedImageError as e:
                         logger.error(f"Unsupported image format: {e}")
                         await self.message_sender.send_message(
-                            update, context, "frame_warning_message",
+                            update, context, "frame_warning",
                             markup=None,
                             new_overwrite=False, new_state="frame")
                         await self._frame(update, context)
@@ -705,7 +705,7 @@ class CommandHandlers:
                     except ImageSizeError as e:
                         logger.error(f"Image size is unsupported: {e}")
                         await self.message_sender.send_message(
-                            update, context, "frame_size_warning_message",
+                            update, context, "frame_size_warning",
                             markup=None,
                             new_overwrite=False, new_state="frame")
                         await self._frame(update, context)
@@ -713,7 +713,7 @@ class CommandHandlers:
 
                     # Send the framed photo back to the user
                     await self.message_sender.send_message(
-                        update, context, "frame_response_message",
+                        update, context, "frame_response",
                         markup=self.ui_builder.main_menu(lang_code),
                         new_overwrite=False, new_state="menu",
                         filepath=route_pic_path
@@ -728,7 +728,7 @@ class CommandHandlers:
                     logger.error(f"Failed to handle photo: {str(e)}")
                     try:
                         await self.message_sender.send_message(
-                            update, context, "frame_error_message",
+                            update, context, "frame_error",
                             markup=None,
                             new_overwrite=False, new_state="menu")
                         await self._description(update, context)
@@ -815,13 +815,13 @@ class CommandHandlers:
             if BotConfig.add_admin(user_id, username):
                 logger.info(f"User {user_id} ({username}) added as admin successfully")
                 await self.message_sender.send_message(
-                    update, context, "registering_admin_message",
+                    update, context, "registering_admin",
                     self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
                 )
             else:
                 logger.error(f"Failed to add user {user_id} ({username}) as admin")
                 await self.message_sender.send_message(
-                    update, context, "failed_admin_message",
+                    update, context, "failed_admin",
                     self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
                 )
         else:

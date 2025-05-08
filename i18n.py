@@ -1,17 +1,17 @@
-translations = {
-    "language_chosen_message": {
+messages = {
+    "language_chosen": {
         "en": "Language is set to English ✅",
         "de": "Sprache auf Deutsch eingestellt ✅",
         "ru": "Язык установлен на Русский ✅",
         "uk": "Мова встановлена на українську ✅"
     },
-    "language_menu_message": {
+    "language_menu": {
         "en": "Please choose your language:",
         "de": "Bitte wählen Sie Ihre Sprache:",
         "ru": "Пожалуйста, выберите язык:",
         "uk": "Будь ласка, виберіть свою мову:"
     },
-    "description_message": {
+    "description": {
         "en": (
             "<b>This bot will help you stay informed about everything related to Marzahn Pride 2025:</b> the program, the route, safety information, and important updates.\n\n"
             "Marzahn Pride is a space of solidarity, acceptance, and dialogue. We march for the freedom to be ourselves and for a world where everyone belongs. Join us!"),
@@ -25,7 +25,7 @@ translations = {
             "<b>Цей бот допоможе тобі бути в курсі всього, що стосується Прайду в Марцані 2025:</b> програма, маршрут, безпека та важливі оновлення.\n\n"
             "Прайд у Марцані — це простір солідарності, прийняття та діалогу. Ми виходимо на вулиці за свободу бути собою та за світ, у якому є місце для кожного. Приєднуйся!")
     },
-    "route_message": {
+    "route": {
         "de": (
             "<b>Route</b>\n\n"
 
@@ -100,13 +100,13 @@ translations = {
             "<b>19:30</b> – Завершення концертної програми. Запрошення учасни_ць фестивалю на сцену з щирими подяками та врученням подарунків.\n\n"
         ),
     },
-    "festival_message": {
+    "festival": {
         "en": "Festival",
         "de": "Strassenfest",
         "ru": "Фестиваль",
         "uk": "Фестиваль"
     },
-    "help_message": {
+    "help": {
         "en": ("<b>Info & Safety</b>\n\n"
                "Here is the map with toilets, water sources, and first aid stations.\n\n"
                "Emergency numbers in Germany:\n"
@@ -132,115 +132,61 @@ translations = {
                "<b>110</b> — Поліція\n\n"
                "Якщо тобі потрібна допомога, звернись до поліцейського або до людини у жовтому жилеті.")
     },
-    "route_button": {
-        "en": "🗺 Route",
-        "de": "🗺 Route",
-        "ru": "🗺 Маршрут",
-        "uk": "🗺 Маршрут"
-    },
-    "description_button": {
-        "en": "ℹ️ About",
-        "de": "ℹ️ Beschreibung",
-        "ru": "ℹ️ Описание",
-        "uk": "ℹ️ Опис"
-    },
-    "festival_button": {
-        "en": "🎤 Festival",
-        "de": "🎤 Straßenfest",
-        "ru": "🎤 Фестиваль",
-        "uk": "🎤 Фестиваль"
-    },
-    "help_button": {
-        "en": "🆘 Info & Safety",
-        "de": "🆘 Info & Sicherheit",
-        "ru": "🆘 Инфо & безопасность",
-        "uk": "🆘 Інфо та безпека"
-    },
-    "donate_button": {
-        "en": "❤️‍🔥 Donate",
-        "de": "❤️‍🔥 Spenden",
-        "ru": "❤️‍🔥 Поддержать",
-        "uk": "❤️‍🔥 Підтримати"
-    },
-    "language_menu_button": {
-        "en": "English 🇬🇧",
-        "de": "Deutsch 🇩🇪",
-        "ru": "Русский 🇷🇺",
-        "uk": "Українська 🇺🇦"
-    },
-    "language_button": {
-        "en": "🌍 Language",
-        "de": "🌍 Sprache",
-        "ru": "🌍 Язык",
-        "uk": "🌍 Мова"
-    },
-    "frame_button": {
-        "en": "🖼 Profile pic",
-        "de": "🖼 Profile pic",
-        "ru": "🖼 Аватарка на прайд",
-        "uk": "🖼 Profile pic"
-    },
-    "back_button": {
-        "en": "⬅️ Back to main menu",
-        "de": "⬅️ Zurück zum Hauptmenü",
-        "ru": "⬅️ Вернуться в главное меню",
-        "uk": "⬅️ Повернутися до головного меню"
-    },
-    "frame_request_message": {
+    "frame_request": {
         "en": "Send a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
         "de": "Senden Sie ein <b>einzelnes</b> Bild (quadratisch und mit einer Mindestgröße von 200 x 200 Pixeln) und ich mache daraus ein <b>individuelles Profilbild</b>!",
         "ru": "Отправьте <b>одну</b> картинку (квадратную и с минимальным размером 200x200 пикселей), и я сделаю из нее <b>индивидуальную аватарку</b>!",
         "uk": "Надішліть <b>єдине</b> зображення (квадратне та мінімальний розмір 200x200 пікселів), і я зроблю з нього <b>аватарку</b>!"
     },
-    "frame_response_message": {
+    "frame_response": {
         "en": "Here is your custom profile picture!",
         "de": "Hier ist Ihr individuelles Profilbild!",
         "ru": "Вот ваша аватарка!",
         "uk": "Ось ваша аватарка!"
     },
-    "frame_warning_message": {
+    "frame_warning": {
         "en": "Sorry, your photo is of the wrong type. Try again.",
         "de": "Entschuldigung, Ihr Foto hat den falschen Typ. Versuchen Sie es erneut.",
         "ru": "Извините, ваше фото неправильного формата. Попробуйте еще раз.",
         "uk": "Вибачте, ваше фото неправильного типу. Спробуйте ще раз."
     },
-    "frame_size_warning_message": {
+    "frame_size_warning": {
         "en": "Sorry, your photo is of the wrong size. Try again.",
         "de": "Entschuldigung, Ihr Foto hat die falsche Größe. Versuchen Sie es erneut.",
         "ru": "Извините, ваше фото неправильного размера. Попробуйте еще раз.",
         "uk": "Вибачте ваше фото неправильного розміру. Спробуйте ще раз."
     },
-    "frame_error_message": {
+    "frame_error": {
         "en": "Sorry, I couldn't process your photo. Please try again later.",
         "de": "Entschuldigung, ich konnte Ihr Foto nicht verarbeiten. Bitte versuchen Sie es später erneut.",
         "ru": "Извините, я не смог обработать ваше фото. Пожалуйста, попробуйте позже.",
         "uk": "Вибачте, я не зміг обробити ваше фото. Будь ласка, спробуйте пізніше."
     },
-    "no_photo_expected_message": {
+    "no_photo_expected": {
         "en": "Sorry, I wasn't expecting a photo.",
         "de": "Entschuldigung, ich habe kein Foto erwartet.",
         "ru": "Извините, я не ожидал фотографию.",
         "uk": "Вибачте, я не очікував фотографію."
     },
-    "registering_admin_message": {
+    "registering_admin": {
         "en": "Admin registration successful! Welcome!",
         "de": "Admin-Registrierung erfolgreich! Willkommen!",
         "ru": "Регистрация администратора успешна! Добро пожаловать!",
         "uk": "Реєстрація адміністратора успішна! Ласкаво просимо!"
     },
-    "failed_admin_message": {
+    "failed_admin": {
         "en": "Admin registration failed! Contact @eggcitedraccoon",
         "de": "Admin-Registrierung fehlgeschlagen! Kontaktieren Sie @eggcitedraccoon",
         "ru": "Ошибка регистрации администратора! Свяжитесь с @eggcitedraccoon",
         "uk": "Помилка реєстрації адміністратора! Зв'яжіться з @eggcitedraccoon"
     },
-    "rate_limit_message": {
+    "rate_limit": {
         "en": "You're making requests too quickly. Please wait {time} before trying again.",
         "de": "Sie senden zu viele Anfragen. Bitte warten Sie {time}, bevor Sie es erneut versuchen.",
         "ru": "Вы отправляете запросы слишком часто. Пожалуйста, подождите {time} перед следующей попыткой.",
         "uk": "Ви надсилаєте запити занадто швидко. Будь ласка, зачекайте {time} перед наступною спробою."
     },
-    "single_photo_request_message": {
+    "single_photo_request": {
         "en": "Please send a <b>single photo</b> (not an album) for adding a frame. I can only process one photo at a time.",
         "de": "Bitte sende ein <b>einzelnes Foto</b> (kein Album) für die Rahmenanwendung. Ich kann nur ein Foto auf einmal verarbeiten.",
         "ru": "Пожалуйста, отправьте <b>одну фотографию</b> (не альбом) для добавления рамки. Я могу обработать только одну фотографию за раз.",
@@ -252,7 +198,7 @@ translations = {
         "ru": "🚫 Бот временно недоступен.",
         "uk": "🚫 Бот тимчасово недоступний."
     },
-    "minutes":{
+    "minutes": {
         "en": "m",
         "de": "m",
         "ru": "м",
@@ -263,5 +209,61 @@ translations = {
         "de": "s",
         "ru": "с",
         "uk": "с"
+    }
+}
+buttons = {
+    "route": {
+        "en": "🗺 Route",
+        "de": "🗺 Route",
+        "ru": "🗺 Маршрут",
+        "uk": "🗺 Маршрут"
+    },
+    "description": {
+        "en": "ℹ️ About",
+        "de": "ℹ️ Beschreibung",
+        "ru": "ℹ️ Описание",
+        "uk": "ℹ️ Опис"
+    },
+    "festival": {
+        "en": "🎤 Festival",
+        "de": "🎤 Straßenfest",
+        "ru": "🎤 Фестиваль",
+        "uk": "🎤 Фестиваль"
+    },
+    "help": {
+        "en": "🆘 Info & Safety",
+        "de": "🆘 Info & Sicherheit",
+        "ru": "🆘 Инфо & безопасность",
+        "uk": "🆘 Інфо та безпека"
+    },
+    "donate": {
+        "en": "❤️‍🔥 Donate",
+        "de": "❤️‍🔥 Spenden",
+        "ru": "❤️‍🔥 Поддержать",
+        "uk": "❤️‍🔥 Підтримати"
+    },
+    "language_menu": {
+        "en": "English 🇬🇧",
+        "de": "Deutsch 🇩🇪",
+        "ru": "Русский 🇷🇺",
+        "uk": "Українська 🇺🇦"
+    },
+    "language": {
+        "en": "🌍 Language",
+        "de": "🌍 Sprache",
+        "ru": "🌍 Язык",
+        "uk": "🌍 Мова"
+    },
+    "frame": {
+        "en": "🖼 Profile pic",
+        "de": "🖼 Profile pic",
+        "ru": "🖼 Аватарка на прайд",
+        "uk": "🖼 Profile pic"
+    },
+    "back": {
+        "en": "⬅️ Back to main menu",
+        "de": "⬅️ Zurück zum Hauptmenü",
+        "ru": "⬅️ Вернуться в главное меню",
+        "uk": "⬅️ Повернутися до головного меню"
     }
 }
