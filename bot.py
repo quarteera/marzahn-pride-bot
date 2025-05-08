@@ -265,7 +265,7 @@ class BotConfig:
     ADMIN_IDS = []  # Will store full admin objects (dictionaries with id and name)
 
     DEFAULT_LANGUAGE = "en"
-    ENABLE_SHUTDOWN = True
+    ENABLE_SHUTDOWN = False
 
     def __init__(self):
         self._load_admins()
