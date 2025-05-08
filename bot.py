@@ -564,7 +564,7 @@ class CommandHandlers:
         if is_new_user:
             metrics.start_session(user_id, username, is_new_user=True)
             # New user, send language picker first
-            # await self._send_language_menu(update, context, from_start=True)
+            await self._send_language_menu(update, context, from_start=True)
         else:
             # User already has a language, send description directly
             await self._description(update, context)
