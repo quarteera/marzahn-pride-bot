@@ -912,7 +912,8 @@ class CommandHandlers:
 
     async def _unexpected_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle unexpected messages"""
-        if self.admin_authenticator.get_shutdown_status():
+        user_id = update.effective_user.id
+        if self.admin_authenticator.get_shutdown_status() and user_id not in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
             await self.admin_authenticator.show_shutdown(update, context)
         else:
             lang_code = BotConfig.get_lang_code(update, context)
