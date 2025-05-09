@@ -33,7 +33,7 @@ class AdminAuthenticator:
     def __init__(self, bot_config):
         self.bot_config = bot_config
         self.admin_ids = self.bot_config.ADMIN_IDS
-        self.enable_shutdown = self.bot_config.ENABLE_SHUTDOWN
+        self.enable_shutdown = True
 
     @staticmethod
     async def show_shutdown(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -60,6 +60,9 @@ class AdminAuthenticator:
                 return await handler_func(update, context, *args, **kwargs)
 
         return wrapper
+
+    def get_shutdown_status(self):
+        return self.enable_shutdown
 
 
 class RateLimiter:
@@ -267,7 +270,6 @@ class BotConfig:
     ADMIN_IDS = []  # Will store full admin objects (dictionaries with id and name)
 
     DEFAULT_LANGUAGE = "en"
-    ENABLE_SHUTDOWN = False
 
     def __init__(self):
         self._load_admins()
@@ -748,6 +750,7 @@ class CommandHandlers:
                             markup=None,
                             new_overwrite=False, new_state="frame")
                         await self._frame(update, context)
+                        os.remove(filename)
                         return
                     except ImageSizeError as e:
                         logger.error(f"Image size is unsupported: {e}")
@@ -756,6 +759,7 @@ class CommandHandlers:
                             markup=None,
                             new_overwrite=False, new_state="frame")
                         await self._frame(update, context)
+                        os.remove(filename)
                         return
 
                     # Send the framed photo back to the user
@@ -829,16 +833,19 @@ class CommandHandlers:
                 f"Cleaned up {removed_count} old media group entries for user {context.user_data.get('user_id', 'unknown')}")
 
     async def _handle_text_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        state = context.user_data.get("state")
-        match state:
-            case "frame":
-                await self._frame(update, context)
-            case _:
-                lang_code = BotConfig.get_lang_code(update, context)
-                await self.message_sender.send_message(
-                    update, context, "no_such_command",
-                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
-                )
+        """Handle text messages based on the current state"""
+        try:
+            match context.user_data.get("state", None):
+                case "frame":
+                    await self._frame(update, context)
+                case None:
+                    await self._start(update, context)
+                case _:
+                    await self._unexpected_message(update, context)
+        except Exception as e:
+            logger.error(f"Error handling text message: {e}")
+            # Handle unexpected errors by showing message to user
+            await self._unexpected_message(update, context)
 
     async def add_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """
@@ -854,14 +861,7 @@ class CommandHandlers:
         # Check if there's a text after the command
         if len(parts) < 2:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin without providing a password")
-            if BotConfig.ENABLE_SHUTDOWN:
-                await AdminAuthenticator.show_shutdown(update, context)
-            else:
-                lang_code = BotConfig.get_lang_code(update, context)
-                await self.message_sender.send_message(
-                    update, context, "no_such_command",
-                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
-                )
+            await self._unexpected_message(update, context)
             return
         # Extract the password
         password = parts[1].strip()
@@ -884,32 +884,18 @@ class CommandHandlers:
                 )
         else:
             logger.warning(f"User {user_id} ({username}) attempted to use /add_admin with incorrect password")
-            if BotConfig.ENABLE_SHUTDOWN:
-                await AdminAuthenticator.show_shutdown(update, context)
-            else:
-                lang_code = BotConfig.get_lang_code(update, context)
-                await self.message_sender.send_message(
-                    update, context, "no_such_command",
-                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
-                )
+            await self._unexpected_message(update, context)
             return
         return
 
-    # Add a new admin command to generate and return metrics report
+    # Add a new admin command to generate and return a metrics report
     async def get_metrics_report(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Generate and send a metrics report (admin only)"""
         user_id = update.effective_user.id
 
-        # Check if user is admin
+        # Check if the user is admin
         if user_id not in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
-            if BotConfig.ENABLE_SHUTDOWN:
-                await AdminAuthenticator.show_shutdown(update, context)
-            else:
-                lang_code = BotConfig.get_lang_code(update, context)
-                await self.message_sender.send_message(
-                    update, context, "no_such_command",
-                    markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
-                )
+            await self._unexpected_message(update, context)
             return
 
         try:
@@ -924,6 +910,19 @@ class CommandHandlers:
             logger.error(f"Failed to generate metrics report: {e}")
             await update.message.reply_text(f"Error generating report: {str(e)}")
 
+    async def _unexpected_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle unexpected messages"""
+        if self.admin_authenticator.get_shutdown_status():
+            await self.admin_authenticator.show_shutdown(update, context)
+        else:
+            lang_code = BotConfig.get_lang_code(update, context)
+            await self.message_sender.send_message(
+                update, context, "no_such_command",
+                markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
+            )
+
+    async def set_shutdown(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        return
 
 class MarzahnBot:
     """Main bot class that orchestrates all components"""
@@ -967,7 +966,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         app.add_handler(MessageHandler(filters.TEXT,
-                                       self.command_handlers.handle_text_msg))  # handle all not handled messages with the start function
+                                       self.command_handlers.handle_text_msg))
         # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.send_help, pattern=r'help'))

@@ -177,3 +177,5 @@ cython_debug/
 /logs/
 /resources/admin_ids.json
 /translation_extractor.py
+/metrics/
+
