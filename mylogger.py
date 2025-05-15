@@ -9,6 +9,56 @@ import json
 from datetime import datetime
 from logging.handlers import TimedRotatingFileHandler
 from collections import Counter
+import requests
+import threading
+
+class RemoteHTTPLogHandler(logging.Handler):
+    """
+    A logging handler that forwards log records to a remote HTTP endpoint.
+    """
+    def __init__(self, endpoint_url: str, token: str, level=logging.NOTSET):
+        super().__init__(level)
+        self.endpoint_url = endpoint_url
+        self.token = token
+
+    def emit(self, record: logging.LogRecord):
+        try:
+            payload = {
+                "timestamp": record.created,
+                "level": record.levelname,
+                "logger": record.name,
+                "message": record.getMessage()
+            }
+            headers = {
+                "X-Log-Token": self.token,
+                "Content-Type": "application/json"
+            }
+            # Send the log asynchronously to prevent blocking the main thread
+            threading.Thread(
+                target=self._send_log,
+                args=(payload, headers),
+                daemon=True
+            ).start()
+        except Exception:
+            # If an error occurs during emission, fallback to logging the error locally
+            self.handleError(record)
+
+    def _send_log(self, payload: dict, headers: dict):
+        try:
+            response = requests.post(
+                self.endpoint_url,
+                json=payload,
+                headers=headers,
+                timeout=3  # Adjust the timeout as needed
+            )
+            if response.status_code != 200:
+                # Optionally log a warning if the remote server didn't accept the log
+                logging.getLogger(__name__).warning(
+                    f"Remote log send failed: {response.status_code} {response.text}"
+                )
+        except Exception as e:
+            # Could not send the log – optionally log this error
+            logging.getLogger(__name__).error(f"Error sending remote log: {e}")
 
 # Create the enhanced logger
 logger = logging.getLogger("Marzahn-Pride-Bot")
@@ -251,6 +301,7 @@ def config_logger():
         "%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%a %d-%m-%Y %H:%M:%S"
     )
+
     # 1. WARNING level handler
     warning_log_path = os.path.join(log_dir, "bot_warnings.log")
     warning_handler = TimedRotatingFileHandler(
@@ -262,6 +313,7 @@ def config_logger():
     warning_handler.setLevel(logging.WARNING)  # Only WARNING and above
     warning_handler.setFormatter(log_formatter)
     warning_handler.rotator = compress_rotated_log
+
     # 2. INFO level handler
     info_log_path = os.path.join(log_dir, "bot_info.log")
     info_handler = TimedRotatingFileHandler(
@@ -273,13 +325,21 @@ def config_logger():
     info_handler.setLevel(logging.INFO)  # INFO and above
     info_handler.setFormatter(log_formatter)
     info_handler.rotator = compress_rotated_log
+
     # 3. Console handler (keeping this from your original config)
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(log_formatter)
+
+    # 4. Remote HTTP log handler
+    remote_handler = RemoteHTTPLogHandler(os.getenv("LOG_SERVER_URL"), os.getenv("WRITE_TOKEN"))
+    remote_handler.setLevel(logging.INFO)
+    remote_handler.setFormatter(log_formatter)
+
     # Add all handlers to logger
     logger.addHandler(warning_handler)
     logger.addHandler(info_handler)
     logger.addHandler(stream_handler)
+    logger.addHandler(remote_handler)
 
     # Register shutdown handlers to log when the bot is turned off
     def shutdown_handler():
