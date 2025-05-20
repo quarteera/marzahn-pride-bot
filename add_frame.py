@@ -7,11 +7,23 @@ FRAME_CACHE = {}
 
 
 class UnsupportedImageError(Exception):
+    """
+    Exception raised when an image format is not supported.
+
+    This exception is raised when the bot tries to process an image
+    with an unsupported format or when the image file is corrupted.
+    """
     def __init__(self, *args, **kwargs):
         pass
 
 
 class ImageSizeError(Exception):
+    """
+    Exception raised when an image size is not suitable for processing.
+
+    This exception is raised when the image is too small or not square enough
+    to apply the frame properly.
+    """
     def __init__(self, *args, **kwargs):
         pass
 

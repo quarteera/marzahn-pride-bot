@@ -403,6 +403,15 @@ class UIBuilder:
 
     @staticmethod
     def back_menu(lang_code):
+        """
+        Create a simple back button menu that returns to the description screen.
+
+        Args:
+            lang_code (str): The language code to use for the button text
+
+        Returns:
+            InlineKeyboardMarkup: A markup with a single back button
+        """
         return InlineKeyboardMarkup(
             [[InlineKeyboardButton(buttons["back"][lang_code], callback_data='description')]])
 
@@ -521,6 +530,18 @@ class CommandHandlers:
     """Class for handling bot commands and callbacks"""
 
     def __init__(self, admin_authenticator, message_sender, ui_builder, rate_limiter):
+        """
+        Initialize the command handlers with required dependencies.
+
+        This constructor sets up all command handlers with appropriate decorators
+        for admin authentication and rate limiting.
+
+        Args:
+            admin_authenticator (AdminAuthenticator): For checking admin permissions
+            message_sender (MessageSender): For sending messages to users
+            ui_builder (UIBuilder): For building UI elements like menus
+            rate_limiter (RateLimiter): For limiting request rates
+        """
         self.admin_authenticator = admin_authenticator
         self.message_sender = message_sender
         self.ui_builder = ui_builder
@@ -923,6 +944,20 @@ class CommandHandlers:
             )
 
     async def set_shutdown(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """
+        Toggle the bot's shutdown mode (admin only).
+
+        This function is a placeholder for implementing shutdown functionality.
+        When implemented, it would allow admins to toggle whether the bot is in
+        shutdown mode, which prevents non-admin users from using the bot.
+
+        Args:
+            update (Update): The update object from Telegram
+            context (ContextTypes.DEFAULT_TYPE): The context object from Telegram
+
+        Returns:
+            None
+        """
         return
 
 class MarzahnBot:

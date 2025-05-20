@@ -279,6 +279,21 @@ metrics = UserMetricsTracker()
 
 
 def config_logger():
+    """
+    Configure the logging system for the bot.
+
+    This function sets up multiple log handlers:
+    - WARNING level handler for important warnings and errors
+    - INFO level handler for general information
+    - Console handler for terminal output
+    - Remote HTTP handler for sending logs to a remote server
+
+    It also configures automatic log rotation, compression, and shutdown handlers
+    to ensure logs are properly saved when the bot exits.
+
+    Returns:
+        None
+    """
     global logger, metrics
     # Configure logging
     # Set the logger to the lowest level you want to capture (INFO)
