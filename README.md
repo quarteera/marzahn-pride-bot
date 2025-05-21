@@ -108,6 +108,33 @@ This bot helps users stay informed about everything related to Marzahn Pride:
 - `logs/` - Log files
 - `metrics/` - Metrics data
 - `pictures/` - Temporary storage for user photos
+- `docs/` - Sphinx documentation
+
+## Documentation
+
+The project uses Sphinx for documentation. To build the documentation:
+
+1. Make sure you have installed the required packages:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. Navigate to the docs directory:
+   ```bash
+   cd docs
+   ```
+
+3. Build the HTML documentation:
+   ```bash
+   make html
+   ```
+
+4. The generated documentation will be available in `docs/_build/html/index.html`
+
+You can also generate PDF documentation (requires LaTeX):
+   ```bash
+   make latexpdf
+   ```
 
 ## Contributing
 

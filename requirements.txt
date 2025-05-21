@@ -3,3 +3,5 @@ requests
 python-dotenv
 aiohttp
 pillow
+sphinx
+sphinx-rtd-theme
