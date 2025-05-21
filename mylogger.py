@@ -6,6 +6,7 @@ import shutil
 import signal
 import sys
 import json
+import time
 from datetime import datetime
 from logging.handlers import TimedRotatingFileHandler
 from collections import Counter
@@ -20,6 +21,8 @@ class RemoteHTTPLogHandler(logging.Handler):
         super().__init__(level)
         self.endpoint_url = endpoint_url
         self.token = token
+        self.active_threads = []
+        self._lock = threading.Lock()
 
     def emit(self, record: logging.LogRecord):
         try:
@@ -34,16 +37,23 @@ class RemoteHTTPLogHandler(logging.Handler):
                 "Content-Type": "application/json"
             }
             # Send the log asynchronously to prevent blocking the main thread
-            threading.Thread(
+            thread = threading.Thread(
                 target=self._send_log,
                 args=(payload, headers),
-                daemon=True
-            ).start()
+                daemon=False  # Changed to non-daemon so it can complete during shutdown
+            )
+
+            # Track the thread so we can wait for it during shutdown
+            with self._lock:
+                self.active_threads.append(thread)
+
+            thread.start()
         except Exception:
             # If an error occurs during emission, fallback to logging the error locally
             self.handleError(record)
 
     def _send_log(self, payload: dict, headers: dict):
+        current_thread = threading.current_thread()
         try:
             response = requests.post(
                 self.endpoint_url,
@@ -59,6 +69,49 @@ class RemoteHTTPLogHandler(logging.Handler):
         except Exception as e:
             # Could not send the log – optionally log this error
             logging.getLogger(__name__).error(f"Error sending remote log: {e}")
+        finally:
+            # Remove this thread from active_threads when done
+            with self._lock:
+                if current_thread in self.active_threads:
+                    self.active_threads.remove(current_thread)
+
+    def wait_for_pending_logs(self, timeout=5):
+        """
+        Wait for all pending log sends to complete.
+
+        Args:
+            timeout (float): Maximum time to wait in seconds
+
+        Returns:
+            bool: True if all threads completed, False if timed out
+        """
+        start_time = datetime.now()
+        max_wait = timeout
+
+        while (datetime.now() - start_time).total_seconds() < max_wait:
+            with self._lock:
+                active_count = len(self.active_threads)
+                if active_count == 0:
+                    return True
+
+                # Make a copy of active threads to avoid deadlock
+                threads_to_join = self.active_threads.copy()
+
+            # Join each thread with a short timeout to keep checking
+            for thread in threads_to_join:
+                thread.join(0.1)
+
+            # Sleep a bit to avoid busy waiting
+            time.sleep(0.1)
+
+        # If we get here, we timed out
+        with self._lock:
+            remaining = len(self.active_threads)
+
+        if remaining > 0:
+            logging.getLogger(__name__).warning(f"Timed out waiting for {remaining} log messages to be sent")
+
+        return remaining == 0
 
 # Create the enhanced logger
 logger = logging.getLogger("Marzahn-Pride-Bot")
@@ -80,7 +133,7 @@ class UserMetricsTracker:
         self.photo_submissions = Counter()  # {user_id: count}
         self.session_durations = []  # List of session durations in seconds
 
-        # Create metrics directory if it doesn't exist
+        # Create a metrics directory if it doesn't exist
         os.makedirs(metrics_dir, exist_ok=True)
 
         # Load today's metrics if file exists
@@ -110,7 +163,7 @@ class UserMetricsTracker:
         """Save current metrics to file"""
         try:
             # Close any active sessions
-            current_time = datetime.now().timestamp()
+            #current_time = datetime.now().timestamp()
             for user_id, session in list(self.active_sessions.items()):
                 self.end_session(user_id)
 
@@ -284,6 +337,7 @@ def config_logger():
 
     This function sets up multiple log handlers:
     - WARNING level handler for important warnings and errors
+    - DEBUG level handler for detailed debugging information
     - INFO level handler for general information
     - Console handler for terminal output
     - Remote HTTP handler for sending logs to a remote server
@@ -296,8 +350,8 @@ def config_logger():
     """
     global logger, metrics
     # Configure logging
-    # Set the logger to the lowest level you want to capture (INFO)
-    logger.setLevel(logging.INFO)
+    # Set the logger to the lowest level you want to capture (DEBUG)
+    logger.setLevel(logging.DEBUG)
     # Base log directory
     log_dir = "/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/logs"
 
@@ -343,6 +397,7 @@ def config_logger():
 
     # 3. Console handler (keeping this from your original config)
     stream_handler = logging.StreamHandler()
+    stream_handler.setLevel(logging.DEBUG)
     stream_handler.setFormatter(log_formatter)
 
     # 4. Remote HTTP log handler
@@ -369,6 +424,14 @@ def config_logger():
         # Ensure logs are flushed
         for handler in logger.handlers:
             handler.flush()
+
+        # Log that we're waiting for remote logs to be sent
+        logger.info("Waiting for pending remote logs to be sent...")
+
+        # Wait for any pending remote logs to be sent
+        remote_handlers = [h for h in logger.handlers if isinstance(h, RemoteHTTPLogHandler)]
+        for remote_handler in remote_handlers:
+            remote_handler.wait_for_pending_logs(timeout=10)  # Wait up to 10 seconds for logs to be sent
 
         logger.info("Bot shutdown complete")
 
