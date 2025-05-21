@@ -1,0 +1,7 @@
+translation\_extractor module
+=============================
+
+.. automodule:: translation_extractor
+   :members:
+   :show-inheritance:
+   :undoc-members:

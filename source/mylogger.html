@@ -1,0 +1,367 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mylogger module &mdash; Marzahn Pride Telegram Bot 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Marzahn Pride Telegram Bot
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">marzahn-pride-bot</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../add_frame.html">add_frame module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../bot.html">bot module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../broadcast_msg.html">broadcast_msg module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../i18n.html">i18n module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../mylogger.html">mylogger module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Marzahn Pride Telegram Bot</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">mylogger module</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/source/mylogger.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-mylogger">
+<span id="mylogger-module"></span><h1>mylogger module<a class="headerlink" href="#module-mylogger" title="Link to this heading"></a></h1>
+<p>Logging and metrics tracking module for the Marzahn Pride Telegram Bot.</p>
+<p>This module provides comprehensive logging capabilities and user engagement metrics tracking.
+It includes:
+- Custom logging handlers for local and remote logging
+- Automatic log rotation and compression
+- User session tracking and metrics collection
+- Daily report generation
+- Signal handling for graceful shutdown</p>
+<p>The module is designed to be initialized at bot startup and provides global access
+to logging and metrics functionality throughout the application.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="mylogger.RemoteHTTPLogHandler">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mylogger.</span></span><span class="sig-name descname"><span class="pre">RemoteHTTPLogHandler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">endpoint_url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#RemoteHTTPLogHandler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.RemoteHTTPLogHandler" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Handler</span></code></p>
+<p>A logging handler that forwards log records to a remote HTTP endpoint.</p>
+<p>This handler sends log records to a remote server via HTTP POST requests.
+It operates asynchronously to prevent blocking the main application thread
+during network operations. If the remote server is unavailable, it will
+gracefully handle the error and continue operation.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.RemoteHTTPLogHandler.endpoint_url">
+<span class="sig-name descname"><span class="pre">endpoint_url</span></span><a class="headerlink" href="#mylogger.RemoteHTTPLogHandler.endpoint_url" title="Link to this definition"></a></dt>
+<dd><p>The URL of the remote logging endpoint</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.RemoteHTTPLogHandler.token">
+<span class="sig-name descname"><span class="pre">token</span></span><a class="headerlink" href="#mylogger.RemoteHTTPLogHandler.token" title="Link to this definition"></a></dt>
+<dd><p>Authentication token for the remote logging service</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.RemoteHTTPLogHandler.emit">
+<span class="sig-name descname"><span class="pre">emit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">record</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">LogRecord</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#RemoteHTTPLogHandler.emit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.RemoteHTTPLogHandler.emit" title="Link to this definition"></a></dt>
+<dd><p>Process a log record and send it to the remote endpoint.</p>
+<p>This method formats the log record into a JSON payload and starts
+a new thread to send it to the remote server asynchronously.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>record</strong> (<em>logging.LogRecord</em>) – The log record to process</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If an exception occurs during processing, handleError() is called,
+which by default logs the error using the logging module’s error handling.</p>
+</div>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mylogger.</span></span><span class="sig-name descname"><span class="pre">UserMetricsTracker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">metrics_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/metrics'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Class for tracking user engagement metrics and generating reports.</p>
+<p>This class collects and analyzes user interaction data, including:
+- Command usage statistics
+- Feature popularity
+- Language preferences
+- Session duration and activity
+- User growth and retention
+- Photo submission activity</p>
+<p>The metrics are saved daily to JSON files and can be used to generate
+reports on bot usage patterns and user engagement.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.metrics_dir">
+<span class="sig-name descname"><span class="pre">metrics_dir</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.metrics_dir" title="Link to this definition"></a></dt>
+<dd><p>Directory where metrics files are stored</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.daily_metrics_file">
+<span class="sig-name descname"><span class="pre">daily_metrics_file</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.daily_metrics_file" title="Link to this definition"></a></dt>
+<dd><p>Path to the current day’s metrics file</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.active_sessions">
+<span class="sig-name descname"><span class="pre">active_sessions</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.active_sessions" title="Link to this definition"></a></dt>
+<dd><p>Dictionary tracking current user sessions</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.command_counts">
+<span class="sig-name descname"><span class="pre">command_counts</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.command_counts" title="Link to this definition"></a></dt>
+<dd><p>Counter for command usage</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Counter</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.feature_usage">
+<span class="sig-name descname"><span class="pre">feature_usage</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.feature_usage" title="Link to this definition"></a></dt>
+<dd><p>Counter for feature usage</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Counter</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.language_usage">
+<span class="sig-name descname"><span class="pre">language_usage</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.language_usage" title="Link to this definition"></a></dt>
+<dd><p>Counter for language preferences</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Counter</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.daily_users">
+<span class="sig-name descname"><span class="pre">daily_users</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.daily_users" title="Link to this definition"></a></dt>
+<dd><p>Set of unique users for the current day</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>set</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.new_users">
+<span class="sig-name descname"><span class="pre">new_users</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.new_users" title="Link to this definition"></a></dt>
+<dd><p>Set of new users for the current day</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>set</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.photo_submissions">
+<span class="sig-name descname"><span class="pre">photo_submissions</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.photo_submissions" title="Link to this definition"></a></dt>
+<dd><p>Counter for photo submissions</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Counter</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.session_durations">
+<span class="sig-name descname"><span class="pre">session_durations</span></span><a class="headerlink" href="#mylogger.UserMetricsTracker.session_durations" title="Link to this definition"></a></dt>
+<dd><p>List of session durations in seconds</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>list</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.end_session">
+<span class="sig-name descname"><span class="pre">end_session</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_id</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.end_session"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.end_session" title="Link to this definition"></a></dt>
+<dd><p>End a user session and calculate duration</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.generate_daily_report">
+<span class="sig-name descname"><span class="pre">generate_daily_report</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.generate_daily_report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.generate_daily_report" title="Link to this definition"></a></dt>
+<dd><p>Generate a report of today’s metrics</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.log_callback">
+<span class="sig-name descname"><span class="pre">log_callback</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">username</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">callback_data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.log_callback"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.log_callback" title="Link to this definition"></a></dt>
+<dd><p>Log callback query usage</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.log_command">
+<span class="sig-name descname"><span class="pre">log_command</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">username</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">command</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.log_command"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.log_command" title="Link to this definition"></a></dt>
+<dd><p>Log command usage</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.log_error">
+<span class="sig-name descname"><span class="pre">log_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">username</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">error_type</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">details</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.log_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.log_error" title="Link to this definition"></a></dt>
+<dd><p>Log user-facing errors for analysis</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.log_language_choice">
+<span class="sig-name descname"><span class="pre">log_language_choice</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">username</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">language</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.log_language_choice"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.log_language_choice" title="Link to this definition"></a></dt>
+<dd><p>Log language selection</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.log_photo_submission">
+<span class="sig-name descname"><span class="pre">log_photo_submission</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">username</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.log_photo_submission"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.log_photo_submission" title="Link to this definition"></a></dt>
+<dd><p>Log photo submission for framing</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.save_metrics">
+<span class="sig-name descname"><span class="pre">save_metrics</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.save_metrics"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.save_metrics" title="Link to this definition"></a></dt>
+<dd><p>Save current metrics to file</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.UserMetricsTracker.start_session">
+<span class="sig-name descname"><span class="pre">start_session</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_id</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">username</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_new_user</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#UserMetricsTracker.start_session"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker.start_session" title="Link to this definition"></a></dt>
+<dd><p>Record the start of a user session</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="mylogger.config_logger">
+<span class="sig-prename descclassname"><span class="pre">mylogger.</span></span><span class="sig-name descname"><span class="pre">config_logger</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/mylogger.html#config_logger"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.config_logger" title="Link to this definition"></a></dt>
+<dd><p>Configure the logging system for the bot.</p>
+<p>This function sets up multiple log handlers:
+- WARNING level handler for important warnings and errors
+- INFO level handler for general information
+- Console handler for terminal output
+- Remote HTTP handler for sending logs to a remote server</p>
+<p>It also configures automatic log rotation, compression, and shutdown handlers
+to ensure logs are properly saved when the bot exits.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Oleg Kelner.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

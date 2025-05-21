@@ -1,0 +1,7 @@
+i18n module
+===========
+
+.. automodule:: i18n
+   :members:
+   :show-inheritance:
+   :undoc-members:

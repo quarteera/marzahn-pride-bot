@@ -1,0 +1,1224 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bot &mdash; Marzahn Pride Telegram Bot 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Marzahn Pride Telegram Bot
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">marzahn-pride-bot</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Marzahn Pride Telegram Bot</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">bot</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for bot</h1><div class="highlight"><pre>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Marzahn Festival Bot - Refactored with Class Structure</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">telegram</span><span class="w"> </span><span class="kn">import</span> <span class="n">Update</span><span class="p">,</span> <span class="n">InlineKeyboardMarkup</span><span class="p">,</span> <span class="n">InlineKeyboardButton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">telegram.ext</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ApplicationBuilder</span><span class="p">,</span>
+    <span class="n">CommandHandler</span><span class="p">,</span>
+    <span class="n">MessageHandler</span><span class="p">,</span>
+    <span class="n">ContextTypes</span><span class="p">,</span>
+    <span class="n">filters</span><span class="p">,</span>
+    <span class="n">PicklePersistence</span><span class="p">,</span>
+    <span class="n">CallbackQueryHandler</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">i18n</span><span class="w"> </span><span class="kn">import</span> <span class="n">messages</span><span class="p">,</span> <span class="n">buttons</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">socket</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">aiohttp</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClientError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">logger</span><span class="p">,</span> <span class="n">config_logger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">add_frame</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_custom_frame</span><span class="p">,</span> <span class="n">UnsupportedImageError</span><span class="p">,</span> <span class="n">ImageSizeError</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="c1"># Load environment variables from secrets file</span>
+<span class="n">load_dotenv</span><span class="p">(</span><span class="n">dotenv_path</span><span class="o">=</span><span class="s2">&quot;./resources/secrets.env&quot;</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="AdminAuthenticator">
+<a class="viewcode-back" href="../bot.html#bot.AdminAuthenticator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">AdminAuthenticator</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for handling admin authentication and access control&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bot_config</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">bot_config</span> <span class="o">=</span> <span class="n">bot_config</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">admin_ids</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">bot_config</span><span class="o">.</span><span class="n">ADMIN_IDS</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enable_shutdown</span> <span class="o">=</span> <span class="kc">True</span>
+
+<div class="viewcode-block" id="AdminAuthenticator.show_shutdown">
+<a class="viewcode-back" href="../bot.html#bot.AdminAuthenticator.show_shutdown">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">show_shutdown</span><span class="p">(</span><span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="p">:</span>
+                <span class="k">await</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">reply_text</span><span class="p">(</span><span class="n">messages</span><span class="p">[</span><span class="s2">&quot;shutdown&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">])</span>
+            <span class="k">elif</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="p">:</span>
+                <span class="k">await</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="o">.</span><span class="n">answer</span><span class="p">(</span><span class="n">messages</span><span class="p">[</span><span class="s2">&quot;shutdown&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">show_alert</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to notify user </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="AdminAuthenticator.check_shutdown">
+<a class="viewcode-back" href="../bot.html#bot.AdminAuthenticator.check_shutdown">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">handler_func</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Decorator to check if the user is admin before executing handler&quot;&quot;&quot;</span>
+
+        <span class="nd">@wraps</span><span class="p">(</span><span class="n">handler_func</span><span class="p">)</span>
+        <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+            <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">enable_shutdown</span> <span class="ow">and</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_ids</span><span class="p">}:</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">show_shutdown</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+                <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># Don&#39;t call the actual function</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">return</span> <span class="k">await</span> <span class="n">handler_func</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">wrapper</span></div>
+
+
+<div class="viewcode-block" id="AdminAuthenticator.get_shutdown_status">
+<a class="viewcode-back" href="../bot.html#bot.AdminAuthenticator.get_shutdown_status">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_shutdown_status</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">enable_shutdown</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="RateLimiter">
+<a class="viewcode-back" href="../bot.html#bot.RateLimiter">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RateLimiter</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class to handle rate limiting for bot commands and actions&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">network_retry</span><span class="p">,</span> <span class="n">window_seconds</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">max_requests</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">media_window_seconds</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>
+                 <span class="n">max_media_requests</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Initialize the rate limiter with default values</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            window_seconds: Time window in seconds for general commands</span>
+<span class="sd">            max_requests: Maximum number of requests allowed in the window</span>
+<span class="sd">            media_window_seconds: Time window in seconds for media operations (photos)</span>
+<span class="sd">            max_media_requests: Maximum number of media operations allowed in the window</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span> <span class="o">=</span> <span class="n">network_retry</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">window_seconds</span> <span class="o">=</span> <span class="n">window_seconds</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_requests</span> <span class="o">=</span> <span class="n">max_requests</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">media_window_seconds</span> <span class="o">=</span> <span class="n">media_window_seconds</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">max_media_requests</span> <span class="o">=</span> <span class="n">max_media_requests</span>
+
+        <span class="c1"># Dictionary to track user request timestamps</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># {user_id: [timestamps]}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># {user_id: [timestamps]}</span>
+
+        <span class="c1"># Cleanup timer - Remove old timestamps every 10 minutes</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">last_cleanup</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cleanup_interval</span> <span class="o">=</span> <span class="mi">600</span>  <span class="c1"># 10 minutes in seconds</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_cleanup_old_requests</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Remove expired timestamps to prevent memory growth&quot;&quot;&quot;</span>
+        <span class="n">current_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+
+        <span class="c1"># Only run cleanup periodically</span>
+        <span class="k">if</span> <span class="p">(</span><span class="n">current_time</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">last_cleanup</span><span class="p">)</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">()</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">cleanup_interval</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">last_cleanup</span> <span class="o">=</span> <span class="n">current_time</span>
+        <span class="n">general_cutoff</span> <span class="o">=</span> <span class="n">current_time</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_seconds</span>
+        <span class="n">media_cutoff</span> <span class="o">=</span> <span class="n">current_time</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">media_window_seconds</span>
+
+        <span class="c1"># Clean general requests</span>
+        <span class="k">for</span> <span class="n">user_id</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">ts</span> <span class="k">for</span> <span class="n">ts</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">ts</span> <span class="o">&gt;</span> <span class="n">general_cutoff</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]:</span>
+                <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span>
+
+        <span class="c1"># Clean media requests</span>
+        <span class="k">for</span> <span class="n">user_id</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">ts</span> <span class="k">for</span> <span class="n">ts</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span>
+                <span class="k">if</span> <span class="n">ts</span> <span class="o">&gt;</span> <span class="n">media_cutoff</span>
+            <span class="p">]</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]:</span>
+                <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span>
+
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;Rate limiter cleanup complete. Tracking </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span><span class="p">)</span><span class="si">}</span><span class="s2"> users for general requests and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span><span class="p">)</span><span class="si">}</span><span class="s2"> users for media requests&quot;</span><span class="p">)</span>
+
+<div class="viewcode-block" id="RateLimiter.check_rate_limit">
+<a class="viewcode-back" href="../bot.html#bot.RateLimiter.check_rate_limit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_rate_limit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_id</span><span class="p">,</span> <span class="n">is_media</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Check if a user has exceeded their rate limit</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            user_id: The user&#39;s ID</span>
+<span class="sd">            is_media: Whether this is a media request (photo processing)</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            tuple: (is_allowed, remaining_time_seconds)</span>
+<span class="sd">              - is_allowed: True if the request is allowed, False if rate limited</span>
+<span class="sd">              - remaining_time_seconds: If rate limited, seconds until the next request is allowed</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cleanup_old_requests</span><span class="p">()</span>
+        <span class="n">current_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="n">is_media</span><span class="p">:</span>
+            <span class="c1"># Handle media requests rate limiting</span>
+            <span class="n">window</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">media_window_seconds</span>
+            <span class="n">max_requests</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_media_requests</span>
+            <span class="n">request_dict</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_media_requests</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># Handle general requests rate limiting</span>
+            <span class="n">window</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">window_seconds</span>
+            <span class="n">max_requests</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_requests</span>
+            <span class="n">request_dict</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">user_requests</span>
+
+        <span class="c1"># Initialize the user&#39;s request history if not present</span>
+        <span class="k">if</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">request_dict</span><span class="p">:</span>
+            <span class="n">request_dict</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+
+        <span class="c1"># Count requests in the current window</span>
+        <span class="n">cutoff_time</span> <span class="o">=</span> <span class="n">current_time</span> <span class="o">-</span> <span class="n">window</span>
+        <span class="n">recent_requests</span> <span class="o">=</span> <span class="p">[</span><span class="n">ts</span> <span class="k">for</span> <span class="n">ts</span> <span class="ow">in</span> <span class="n">request_dict</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span> <span class="k">if</span> <span class="n">ts</span> <span class="o">&gt;</span> <span class="n">cutoff_time</span><span class="p">]</span>
+
+        <span class="c1"># Check if the user has exceeded the limit</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">recent_requests</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">max_requests</span><span class="p">:</span>
+            <span class="c1"># Calculate time until oldest request expires</span>
+            <span class="n">oldest_request</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">recent_requests</span><span class="p">)</span>
+            <span class="n">time_until_reset</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">oldest_request</span> <span class="o">+</span> <span class="n">window</span> <span class="o">-</span> <span class="n">current_time</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+            <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="n">time_until_reset</span>
+
+        <span class="c1"># User is within limits, record this request</span>
+        <span class="n">request_dict</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current_time</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="mi">0</span></div>
+
+
+<div class="viewcode-block" id="RateLimiter.check_rate_limit_decorator">
+<a class="viewcode-back" href="../bot.html#bot.RateLimiter.check_rate_limit_decorator">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">check_rate_limit_decorator</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">is_media</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Decorator that applies rate limiting to handler functions</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            is_media: Whether the decorated function handles media</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Decorated function with rate limiting applied</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">decorator</span><span class="p">(</span><span class="n">handler_func</span><span class="p">):</span>
+            <span class="nd">@wraps</span><span class="p">(</span><span class="n">handler_func</span><span class="p">)</span>
+            <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">wrapper</span><span class="p">(</span><span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+                <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+
+                <span class="c1"># Allow admins to bypass rate limits, not for now</span>
+                <span class="c1"># if user_id in {admin[&quot;id&quot;] for admin in BotConfig.ADMIN_IDS}:</span>
+                <span class="c1">#     return await handler_func(update, context, *args, **kwargs)</span>
+
+                <span class="c1"># Check rate limit for other users</span>
+                <span class="n">allowed</span><span class="p">,</span> <span class="n">wait_time</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">check_rate_limit</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">is_media</span><span class="p">)</span>
+
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">allowed</span><span class="p">:</span>
+                    <span class="c1"># User is rate-limited</span>
+                    <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+                    <span class="n">minutes</span> <span class="o">=</span> <span class="n">wait_time</span> <span class="o">//</span> <span class="mi">60</span>
+                    <span class="n">seconds</span> <span class="o">=</span> <span class="n">wait_time</span> <span class="o">%</span> <span class="mi">60</span>
+
+                    <span class="k">if</span> <span class="n">minutes</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">time_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">minutes</span><span class="si">}{</span><span class="n">messages</span><span class="p">[</span><span class="s1">&#39;minutes&#39;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">seconds</span><span class="si">}{</span><span class="n">messages</span><span class="p">[</span><span class="s1">&#39;seconds&#39;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">time_str</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">seconds</span><span class="si">}{</span><span class="n">messages</span><span class="p">[</span><span class="s1">&#39;seconds&#39;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span>
+
+                    <span class="n">rate_limit_message</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="s2">&quot;rate_limit&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">]</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="n">time_str</span><span class="p">)</span>
+
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="k">if</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="p">:</span>
+                            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span><span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="o">.</span><span class="n">answer</span><span class="p">,</span>
+                                                                        <span class="n">rate_limit_message</span><span class="p">,</span> <span class="n">show_alert</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+                        <span class="k">elif</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="p">:</span>
+                            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span><span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">reply_text</span><span class="p">,</span> <span class="n">rate_limit_message</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">&quot;Failed to send rate limit message to user </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">): </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+                    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Rate limit applied to user </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) (Wait: </span><span class="si">{</span><span class="n">wait_time</span><span class="si">}</span><span class="s2">s)&quot;</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="kc">None</span>
+
+                <span class="c1"># If not rate limited, proceed with the handler</span>
+                <span class="k">return</span> <span class="k">await</span> <span class="n">handler_func</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+
+            <span class="k">return</span> <span class="n">wrapper</span>
+
+        <span class="k">return</span> <span class="n">decorator</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="NetworkRetry">
+<a class="viewcode-back" href="../bot.html#bot.NetworkRetry">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">NetworkRetry</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for handling network retry logic&quot;&quot;&quot;</span>
+
+    <span class="c1"># noinspection PyTypeChecker</span>
+<div class="viewcode-block" id="NetworkRetry.retry_on_exception">
+<a class="viewcode-back" href="../bot.html#bot.NetworkRetry.retry_on_exception">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">retry_on_exception</span><span class="p">(</span><span class="n">func</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">max_retries</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">delay</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Retry network operations with exponential backoff&quot;&quot;&quot;</span>
+        <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_retries</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">return</span> <span class="k">await</span> <span class="n">func</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+            <span class="k">except</span> <span class="p">(</span><span class="n">asyncio</span><span class="o">.</span><span class="n">TimeoutError</span><span class="p">,</span> <span class="n">ClientError</span><span class="p">,</span> <span class="n">socket</span><span class="o">.</span><span class="n">gaierror</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="c1"># Handle network-related errors with retry</span>
+                <span class="k">if</span> <span class="n">attempt</span> <span class="o">&lt;</span> <span class="n">max_retries</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+                    <span class="n">wait_time</span> <span class="o">=</span> <span class="n">delay</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">**</span> <span class="n">attempt</span><span class="p">)</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Network-related error in </span><span class="si">{</span><span class="n">func</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">. Retrying in </span><span class="si">{</span><span class="n">wait_time</span><span class="si">}</span><span class="s2">s (attempt </span><span class="si">{</span><span class="n">attempt</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">max_retries</span><span class="si">}</span><span class="s2">)&quot;</span>
+                    <span class="p">)</span>
+                    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">wait_time</span><span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to execute </span><span class="si">{</span><span class="n">func</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> after </span><span class="si">{</span><span class="n">max_retries</span><span class="si">}</span><span class="s2"> attempts: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">raise</span>
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="c1"># Non-network errors are not retried</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Non-retriable error in </span><span class="si">{</span><span class="n">func</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="k">raise</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="BotConfig">
+<a class="viewcode-back" href="../bot.html#bot.BotConfig">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">BotConfig</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for storing bot configuration&quot;&quot;&quot;</span>
+    <span class="c1"># Load from environment variables</span>
+
+    <span class="n">BOT_TOKEN</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">&quot;BOT_TOKEN&quot;</span><span class="p">)</span>
+    <span class="n">ADMIN_PASSWORD</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">&quot;ADMIN_PASSWORD&quot;</span><span class="p">)</span>
+
+    <span class="n">ADMIN_FILE_PATH</span> <span class="o">=</span> <span class="s2">&quot;./resources/admin_ids.json&quot;</span>
+    <span class="n">ADMIN_IDS</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># Will store full admin objects (dictionaries with id and name)</span>
+
+    <span class="n">DEFAULT_LANGUAGE</span> <span class="o">=</span> <span class="s2">&quot;en&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_load_admins</span><span class="p">()</span>
+
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_load_admins</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Load admin IDs and names from the JSON file&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Ensure the directory exists</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_FILE_PATH</span><span class="p">),</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+            <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_FILE_PATH</span><span class="p">):</span>
+                <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_FILE_PATH</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+                    <span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;admins&quot;</span><span class="p">,</span> <span class="p">[])</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Loaded </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">)</span><span class="si">}</span><span class="s2"> admins from file&quot;</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Create an empty admin file if it doesn&#39;t exist</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Admin file not found, creating empty file&quot;</span><span class="p">)</span>
+                <span class="bp">cls</span><span class="o">.</span><span class="n">save_admins</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error loading admin IDs: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+<div class="viewcode-block" id="BotConfig.save_admins">
+<a class="viewcode-back" href="../bot.html#bot.BotConfig.save_admins">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">save_admins</span><span class="p">(</span><span class="bp">cls</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Save current admin list to JSON file&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Ensure the directory exists</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_FILE_PATH</span><span class="p">),</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+            <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_FILE_PATH</span><span class="p">,</span> <span class="s1">&#39;w&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+                <span class="n">json</span><span class="o">.</span><span class="n">dump</span><span class="p">({</span><span class="s2">&quot;admins&quot;</span><span class="p">:</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">},</span> <span class="n">f</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Saved </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">)</span><span class="si">}</span><span class="s2"> admins to file&quot;</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error saving admin IDs: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="BotConfig.add_admin">
+<a class="viewcode-back" href="../bot.html#bot.BotConfig.add_admin">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">add_admin</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">admin_id</span><span class="p">,</span> <span class="n">admin_name</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Add or update an admin&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">admin_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">admin_id</span><span class="p">)</span>
+            <span class="c1"># Default name if none provided</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">admin_name</span><span class="p">:</span>
+                <span class="n">admin_name</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">admin_id</span><span class="si">}</span><span class="s2">&quot;</span>
+
+            <span class="c1"># Check if already exists</span>
+            <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">admin_id</span><span class="p">:</span>
+                    <span class="c1"># Update the name if admin already exists</span>
+                    <span class="n">admin</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">admin_name</span>
+                    <span class="bp">cls</span><span class="o">.</span><span class="n">save_admins</span><span class="p">()</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Updated admin </span><span class="si">{</span><span class="n">admin_id</span><span class="si">}</span><span class="s2"> with name &#39;</span><span class="si">{</span><span class="n">admin_name</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+
+            <span class="c1"># Add a new admin</span>
+            <span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="n">admin_id</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="n">admin_name</span><span class="p">})</span>
+            <span class="bp">cls</span><span class="o">.</span><span class="n">save_admins</span><span class="p">()</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">admin_id</span><span class="si">}</span><span class="s2"> added as admin with name &#39;</span><span class="si">{</span><span class="n">admin_name</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Invalid admin ID format: </span><span class="si">{</span><span class="n">admin_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error adding new admin ID: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span></div>
+
+
+<div class="viewcode-block" id="BotConfig.remove_admin">
+<a class="viewcode-back" href="../bot.html#bot.BotConfig.remove_admin">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">remove_admin</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">admin_id</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Remove an admin&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">admin_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">admin_id</span><span class="p">)</span>
+            <span class="c1"># Check if admin exists</span>
+            <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">admin</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="n">admin_id</span><span class="p">:</span>
+                    <span class="n">removed</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+                    <span class="bp">cls</span><span class="o">.</span><span class="n">save_admins</span><span class="p">()</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Removed admin </span><span class="si">{</span><span class="n">admin_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">removed</span><span class="p">[</span><span class="s1">&#39;name&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">admin_id</span><span class="si">}</span><span class="s2"> not found&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Invalid admin ID format: </span><span class="si">{</span><span class="n">admin_id</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error removing admin ID: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">False</span></div>
+
+
+<div class="viewcode-block" id="BotConfig.get_lang_code">
+<a class="viewcode-back" href="../bot.html#bot.BotConfig.get_lang_code">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">get_lang_code</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get the language code for a user&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;lang&quot;</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;lang&quot;</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">language_code</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">language_code</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">DEFAULT_LANGUAGE</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="UIBuilder">
+<a class="viewcode-back" href="../bot.html#bot.UIBuilder">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">UIBuilder</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for building UI elements like menus and keyboards&quot;&quot;&quot;</span>
+
+<div class="viewcode-block" id="UIBuilder.main_menu">
+<a class="viewcode-back" href="../bot.html#bot.UIBuilder.main_menu">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate the main menu with buttons based on the user&#39;s language&quot;&quot;&quot;</span>
+        <span class="n">menu</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;help&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">callback_data</span><span class="o">=</span><span class="s1">&#39;help&#39;</span><span class="p">)],</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;festival&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">callback_data</span><span class="o">=</span><span class="s1">&#39;festival&#39;</span><span class="p">),</span>
+             <span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;route&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">callback_data</span><span class="o">=</span><span class="s1">&#39;route&#39;</span><span class="p">)],</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;description&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">callback_data</span><span class="o">=</span><span class="s1">&#39;description&#39;</span><span class="p">),</span>
+             <span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;language&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">callback_data</span><span class="o">=</span><span class="s1">&#39;language&#39;</span><span class="p">)],</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;frame&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">callback_data</span><span class="o">=</span><span class="s1">&#39;frame&#39;</span><span class="p">)],</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;donate&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span>
+                                  <span class="n">url</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=PP3MPFQ5C5VGL&quot;</span><span class="p">)],</span>
+        <span class="p">]</span>
+        <span class="k">return</span> <span class="n">InlineKeyboardMarkup</span><span class="p">(</span><span class="n">menu</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="UIBuilder.language_menu">
+<a class="viewcode-back" href="../bot.html#bot.UIBuilder.language_menu">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">language_menu</span><span class="p">(</span><span class="n">from_start</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Create language selection buttons&quot;&quot;&quot;</span>
+        <span class="n">keyboard</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;language_menu&quot;</span><span class="p">][</span><span class="s2">&quot;en&quot;</span><span class="p">],</span>
+                                  <span class="n">callback_data</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;lang_en</span><span class="si">{</span><span class="s2">&quot;_start&quot;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">from_start</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)],</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;language_menu&quot;</span><span class="p">][</span><span class="s2">&quot;de&quot;</span><span class="p">],</span>
+                                  <span class="n">callback_data</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;lang_de</span><span class="si">{</span><span class="s2">&quot;_start&quot;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">from_start</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)],</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;language_menu&quot;</span><span class="p">][</span><span class="s2">&quot;ru&quot;</span><span class="p">],</span>
+                                  <span class="n">callback_data</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;lang_ru</span><span class="si">{</span><span class="s2">&quot;_start&quot;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">from_start</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)],</span>
+            <span class="p">[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;language_menu&quot;</span><span class="p">][</span><span class="s2">&quot;uk&quot;</span><span class="p">],</span>
+                                  <span class="n">callback_data</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;lang_uk</span><span class="si">{</span><span class="s2">&quot;_start&quot;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">from_start</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)],</span>
+        <span class="p">]</span>
+        <span class="k">return</span> <span class="n">InlineKeyboardMarkup</span><span class="p">(</span><span class="n">keyboard</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="UIBuilder.back_menu">
+<a class="viewcode-back" href="../bot.html#bot.UIBuilder.back_menu">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">back_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Create a simple back button menu that returns to the description screen.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            lang_code (str): The language code to use for the button text</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            InlineKeyboardMarkup: A markup with a single back button</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="n">InlineKeyboardMarkup</span><span class="p">(</span>
+            <span class="p">[[</span><span class="n">InlineKeyboardButton</span><span class="p">(</span><span class="n">buttons</span><span class="p">[</span><span class="s2">&quot;back&quot;</span><span class="p">][</span><span class="n">lang_code</span><span class="p">],</span> <span class="n">callback_data</span><span class="o">=</span><span class="s1">&#39;description&#39;</span><span class="p">)]])</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="MessageSender">
+<a class="viewcode-back" href="../bot.html#bot.MessageSender">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MessageSender</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for handling message sending and editing logic&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">network_retry</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span> <span class="o">=</span> <span class="n">network_retry</span>
+
+<div class="viewcode-block" id="MessageSender.send_message">
+<a class="viewcode-back" href="../bot.html#bot.MessageSender.send_message">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">send_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">,</span> <span class="n">message_tag</span><span class="p">,</span>
+                           <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">custom_message</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                           <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;HTML&quot;</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Send or edit messages with proper error handling and button management&quot;&quot;&quot;</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">message_tag</span><span class="p">:</span>
+            <span class="n">message_text</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="n">message_tag</span><span class="p">][</span><span class="n">lang_code</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">message_text</span> <span class="o">=</span> <span class="n">custom_message</span>
+        <span class="n">overwrite</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+        <span class="c1"># Track feature usage via message tag in metrics</span>
+        <span class="k">if</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+            <span class="n">callback_data</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="o">.</span><span class="n">data</span>
+            <span class="k">if</span> <span class="n">callback_data</span><span class="p">:</span>
+                <span class="n">metrics</span><span class="o">.</span><span class="n">log_callback</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="n">callback_data</span><span class="p">)</span>
+
+        <span class="n">chat_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_chat</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">old_msg_id</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;last_msg_id&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="n">old_msg_buttons</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;last_msg_buttons&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="c1"># Clean up previous menu buttons if they exist</span>
+            <span class="k">if</span> <span class="n">old_msg_buttons</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span>
+                        <span class="n">context</span><span class="o">.</span><span class="n">bot</span><span class="o">.</span><span class="n">edit_message_reply_markup</span><span class="p">,</span>
+                        <span class="n">chat_id</span><span class="o">=</span><span class="n">chat_id</span><span class="p">,</span>
+                        <span class="n">message_id</span><span class="o">=</span><span class="n">old_msg_id</span><span class="p">,</span>
+                        <span class="n">reply_markup</span><span class="o">=</span><span class="kc">None</span>
+                    <span class="p">)</span>
+                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Could not remove old buttons: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+            <span class="c1"># Send or edit the message based on context</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Sending </span><span class="si">{</span><span class="n">message_tag</span><span class="si">}</span><span class="s2"> to user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) in </span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">filepath</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">overwrite</span><span class="p">:</span>
+                        <span class="n">msg</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span>
+                            <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="o">.</span><span class="n">edit_message_text</span><span class="p">,</span>
+                            <span class="n">message_text</span><span class="p">,</span>
+                            <span class="n">reply_markup</span><span class="o">=</span><span class="n">markup</span><span class="p">,</span>
+                            <span class="n">parse_mode</span><span class="o">=</span><span class="n">parse_mode</span>
+                        <span class="p">)</span>
+                    <span class="k">else</span><span class="p">:</span>
+                        <span class="n">msg</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span>
+                            <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">reply_text</span><span class="p">,</span>
+                            <span class="n">text</span><span class="o">=</span><span class="n">message_text</span><span class="p">,</span>
+                            <span class="n">reply_markup</span><span class="o">=</span><span class="n">markup</span><span class="p">,</span>
+                            <span class="n">parse_mode</span><span class="o">=</span><span class="n">parse_mode</span>
+                        <span class="p">)</span>
+                <span class="k">elif</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="p">:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span>
+                        <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">reply_text</span><span class="p">,</span>
+                        <span class="n">message_text</span><span class="p">,</span>
+                        <span class="n">reply_markup</span><span class="o">=</span><span class="n">markup</span><span class="p">,</span>
+                        <span class="n">parse_mode</span><span class="o">=</span><span class="n">parse_mode</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Failed to send </span><span class="si">{</span><span class="n">message_tag</span><span class="si">}</span><span class="s2">: both update.callback_query and update.message are None&quot;</span><span class="p">)</span>
+                    <span class="k">return</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="p">:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span>
+                        <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">reply_photo</span><span class="p">,</span>
+                        <span class="n">photo</span><span class="o">=</span><span class="n">filepath</span><span class="p">,</span>
+                        <span class="n">caption</span><span class="o">=</span><span class="n">message_text</span><span class="p">,</span>
+                        <span class="n">parse_mode</span><span class="o">=</span><span class="n">parse_mode</span><span class="p">,</span>
+                        <span class="n">reply_markup</span><span class="o">=</span><span class="n">markup</span>
+                    <span class="p">)</span>
+                <span class="k">elif</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="p">:</span>
+                    <span class="n">msg</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span>
+                        <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">reply_photo</span><span class="p">,</span>
+                        <span class="n">photo</span><span class="o">=</span><span class="n">filepath</span><span class="p">,</span>
+                        <span class="n">caption</span><span class="o">=</span><span class="n">message_text</span><span class="p">,</span>
+                        <span class="n">parse_mode</span><span class="o">=</span><span class="n">parse_mode</span><span class="p">,</span>
+                        <span class="n">reply_markup</span><span class="o">=</span><span class="n">markup</span>
+                    <span class="p">)</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Failed to send </span><span class="si">{</span><span class="n">message_tag</span><span class="si">}</span><span class="s2">: both update.callback_query and update.message are None&quot;</span><span class="p">)</span>
+                    <span class="k">return</span>
+
+            <span class="c1"># Track message ID for button management</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;last_msg_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">msg</span><span class="o">.</span><span class="n">message_id</span>
+            <span class="k">if</span> <span class="n">markup</span><span class="p">:</span>
+                <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;last_msg_buttons&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;last_msg_buttons&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="kc">False</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;overwrite&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_overwrite</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;state&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">new_state</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to send </span><span class="si">{</span><span class="n">message_tag</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># Log error in metrics</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+            <span class="n">metrics</span><span class="o">.</span><span class="n">log_error</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="s2">&quot;message_send_error&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">message_tag</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="CommandHandlers">
+<a class="viewcode-back" href="../bot.html#bot.CommandHandlers">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">CommandHandlers</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for handling bot commands and callbacks&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">admin_authenticator</span><span class="p">,</span> <span class="n">message_sender</span><span class="p">,</span> <span class="n">ui_builder</span><span class="p">,</span> <span class="n">rate_limiter</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Initialize the command handlers with required dependencies.</span>
+
+<span class="sd">        This constructor sets up all command handlers with appropriate decorators</span>
+<span class="sd">        for admin authentication and rate limiting.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            admin_authenticator (AdminAuthenticator): For checking admin permissions</span>
+<span class="sd">            message_sender (MessageSender): For sending messages to users</span>
+<span class="sd">            ui_builder (UIBuilder): For building UI elements like menus</span>
+<span class="sd">            rate_limiter (RateLimiter): For limiting request rates</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span> <span class="o">=</span> <span class="n">admin_authenticator</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span> <span class="o">=</span> <span class="n">message_sender</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span> <span class="o">=</span> <span class="n">ui_builder</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span> <span class="o">=</span> <span class="n">rate_limiter</span>
+
+        <span class="c1"># Apply admin check decorator to all command handlers</span>
+        <span class="c1"># Note: The rate limiter is applied after the admin check</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_start</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">language</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_language</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">set_language</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_set_language</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">description</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_description</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">route</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_route</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">festival</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_festival</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">send_help</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_send_help</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">frame</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_frame</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">handle_text_msg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">()(</span><span class="bp">self</span><span class="o">.</span><span class="n">_handle_text_msg</span><span class="p">))</span>
+
+        <span class="c1"># Media handling has its own rate limiter with different parameters</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">handle_photo</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">check_shutdown</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span><span class="o">.</span><span class="n">check_rate_limit_decorator</span><span class="p">(</span><span class="n">is_media</span><span class="o">=</span><span class="kc">True</span><span class="p">)(</span><span class="bp">self</span><span class="o">.</span><span class="n">_handle_photo</span><span class="p">))</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_start</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle start command - entry point for new users&quot;&quot;&quot;</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) started the bot&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Track command usage in metrics</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+        <span class="n">metrics</span><span class="o">.</span><span class="n">log_command</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="s2">&quot;/start&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Check if this is a new user (by checking context.user_data)</span>
+        <span class="n">is_new_user</span> <span class="o">=</span> <span class="ow">not</span> <span class="nb">bool</span><span class="p">(</span><span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">is_new_user</span><span class="p">:</span>
+            <span class="n">metrics</span><span class="o">.</span><span class="n">start_session</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="n">is_new_user</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="c1"># New user, send language picker first</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_language_menu</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">from_start</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="c1"># User already has a language, send description directly</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_description</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_send_language_menu</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">,</span> <span class="n">from_start</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Display language selection menu&quot;&quot;&quot;</span>
+        <span class="n">markup</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">language_menu</span><span class="p">(</span><span class="n">from_start</span><span class="p">)</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;language_menu&quot;</span><span class="p">,</span>
+            <span class="n">markup</span><span class="o">=</span><span class="n">markup</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_language</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle language command - allows changing language preference&quot;&quot;&quot;</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) requested language menu&quot;</span><span class="p">)</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_language_menu</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_set_language</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Process language selection from buttons&quot;&quot;&quot;</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) selecting language&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="n">NetworkRetry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">answer</span><span class="p">)</span>
+
+            <span class="n">callback_data</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">data</span>
+            <span class="n">from_start</span> <span class="o">=</span> <span class="s2">&quot;_start&quot;</span> <span class="ow">in</span> <span class="n">callback_data</span>
+
+            <span class="c1"># Extract language code from callback data</span>
+            <span class="n">lang_code</span> <span class="o">=</span> <span class="n">callback_data</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;lang_&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;_start&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
+            <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;lang&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">lang_code</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) selected language: </span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+            <span class="c1"># Log language selection in metrics</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+            <span class="n">metrics</span><span class="o">.</span><span class="n">log_language_choice</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="n">lang_code</span><span class="p">)</span>
+
+            <span class="c1"># Update or send a message based on context</span>
+            <span class="k">if</span> <span class="n">from_start</span><span class="p">:</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                    <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;language_chosen&quot;</span><span class="p">,</span>
+                    <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span>
+                <span class="p">)</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                    <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">,</span>
+                    <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+                    <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                    <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;language_chosen&quot;</span><span class="p">,</span>
+                    <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+                    <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span>
+                <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to set language: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># Log error in metrics</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+            <span class="n">metrics</span><span class="o">.</span><span class="n">log_error</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="s2">&quot;set_language_error&quot;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">))</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_description</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Send bot description&quot;&quot;&quot;</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">,</span>
+            <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+            <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_route</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Show route map and information&quot;&quot;&quot;</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;route&quot;</span><span class="p">,</span>
+            <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+            <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span>
+            <span class="n">filepath</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;./resources/maps/marzahn-pride-route-</span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">.png&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_festival</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Show festival map and information&quot;&quot;&quot;</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;festival&quot;</span><span class="p">,</span>
+            <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+            <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span>
+            <span class="n">filepath</span><span class="o">=</span><span class="s2">&quot;./resources/maps/festival_map.png&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_send_help</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Show help information with the map&quot;&quot;&quot;</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;help&quot;</span><span class="p">,</span>
+            <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+            <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span>
+            <span class="n">filepath</span><span class="o">=</span><span class="s2">&quot;./resources/maps/help_map.png&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_frame</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle /frame command&quot;&quot;&quot;</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;frame_request&quot;</span><span class="p">,</span>
+            <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">back_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;frame&quot;</span>
+        <span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_handle_photo</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle photo messages&quot;&quot;&quot;</span>
+        <span class="n">msg</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
+
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) sent a photo&quot;</span><span class="p">)</span>
+
+        <span class="c1"># Log photo submission in metrics</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+        <span class="n">metrics</span><span class="o">.</span><span class="n">log_photo_submission</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">)</span>
+
+        <span class="n">state</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;state&quot;</span><span class="p">,</span> <span class="s2">&quot;menu&quot;</span><span class="p">)</span>
+        <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+
+        <span class="c1"># Clean up old media group entries (once per session)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cleanup_media_groups</span><span class="p">(</span><span class="n">context</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;menu&quot;</span><span class="p">:</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;no_photo_expected&quot;</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_description</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">elif</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;frame&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">msg</span><span class="o">.</span><span class="n">media_group_id</span><span class="p">:</span>
+                <span class="c1"># Check if this is part of a media group (album)</span>
+                <span class="k">if</span> <span class="n">msg</span><span class="o">.</span><span class="n">media_group_id</span><span class="p">:</span>
+                    <span class="c1"># Initialize processed media groups if needed</span>
+                    <span class="k">if</span> <span class="s2">&quot;processed_media_groups&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">:</span>
+                        <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;processed_media_groups&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+                    <span class="c1"># If we&#39;ve already responded to this media group, ignore</span>
+                    <span class="k">if</span> <span class="n">msg</span><span class="o">.</span><span class="n">media_group_id</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;processed_media_groups&quot;</span><span class="p">]:</span>
+                        <span class="k">return</span>
+
+                    <span class="c1"># Mark this media group as processed with the current timestamp</span>
+                    <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;processed_media_groups&quot;</span><span class="p">][</span><span class="n">msg</span><span class="o">.</span><span class="n">media_group_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span>
+
+                    <span class="c1"># Send the message requesting a single photo instead</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                        <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;single_photo_request&quot;</span><span class="p">,</span>
+                        <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">back_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+                        <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;frame&quot;</span><span class="p">)</span>
+                    <span class="k">return</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">photo</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">photo</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>  <span class="c1"># The highest resolution</span>
+                    <span class="n">file</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span><span class="n">photo</span><span class="o">.</span><span class="n">get_file</span><span class="p">)</span>
+
+                    <span class="c1"># Ensure pictures directory exists</span>
+                    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="s2">&quot;pictures&quot;</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+                    <span class="c1"># Generate timestamped filename</span>
+                    <span class="n">timestamp</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s2">&quot;%Y-%m-</span><span class="si">%d</span><span class="s2">_%H-%M-%S&quot;</span><span class="p">)</span>
+                    <span class="n">filename</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;pictures/pic_</span><span class="si">{</span><span class="n">timestamp</span><span class="si">}</span><span class="s2">.jpg&quot;</span>
+
+                    <span class="c1"># Save the file</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">download_to_drive</span><span class="p">,</span> <span class="n">filename</span><span class="p">)</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Photo from user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) saved as </span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+                    <span class="c1"># Apply frame</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="n">route_pic_path</span> <span class="o">=</span> <span class="n">add_custom_frame</span><span class="p">(</span><span class="n">image_path</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span> <span class="n">lang_code</span><span class="o">=</span><span class="n">lang_code</span><span class="p">)</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                            <span class="sa">f</span><span class="s2">&quot;Photo from user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) with applied frame saved as </span><span class="si">{</span><span class="n">route_pic_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="n">UnsupportedImageError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported image format: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;frame_warning&quot;</span><span class="p">,</span>
+                            <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                            <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;frame&quot;</span><span class="p">)</span>
+                        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frame</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+                        <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+                        <span class="k">return</span>
+                    <span class="k">except</span> <span class="n">ImageSizeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Image size is unsupported: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;frame_size_warning&quot;</span><span class="p">,</span>
+                            <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                            <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;frame&quot;</span><span class="p">)</span>
+                        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frame</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+                        <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+                        <span class="k">return</span>
+
+                    <span class="c1"># Send the framed photo back to the user</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                        <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;frame_response&quot;</span><span class="p">,</span>
+                        <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span>
+                        <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span>
+                        <span class="n">filepath</span><span class="o">=</span><span class="n">route_pic_path</span>
+                    <span class="p">)</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">&quot;Photo from user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) with applied frame have been sent successfully. Removing from the drive...&quot;</span><span class="p">)</span>
+                    <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
+                    <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">route_pic_path</span><span class="p">)</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Photos removed successfully!&quot;</span><span class="p">)</span>
+
+                <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to handle photo: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                            <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;frame_error&quot;</span><span class="p">,</span>
+                            <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                            <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">)</span>
+                        <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_description</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">ex</span><span class="p">:</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to send error message for photo handling: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">ex</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&quot;website&quot;</span><span class="p">:</span>
+            <span class="c1"># Placeholder for website feature</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unknown state: </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">return</span>
+
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_cleanup_media_groups</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Clean up old media group entries to prevent context bloat&quot;&quot;&quot;</span>
+        <span class="c1"># If no processed media groups tracking, nothing to do</span>
+        <span class="k">if</span> <span class="s2">&quot;processed_media_groups&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="c1"># If we&#39;ve already cleaned up recently, skip</span>
+        <span class="n">last_cleanup</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;last_media_cleanup&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">current_time</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span>
+
+        <span class="c1"># Only clean up once every hour per user session</span>
+        <span class="k">if</span> <span class="n">current_time</span> <span class="o">-</span> <span class="n">last_cleanup</span> <span class="o">&lt;</span> <span class="mi">3600</span><span class="p">:</span>  <span class="c1"># 3600 seconds = 1 hour</span>
+            <span class="k">return</span>
+
+        <span class="c1"># Get the processed media groups</span>
+        <span class="n">media_groups</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;processed_media_groups&quot;</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">media_groups</span><span class="p">:</span>
+            <span class="k">return</span>
+
+        <span class="c1"># Keep only media groups from the last 24 hours</span>
+        <span class="n">cutoff_time</span> <span class="o">=</span> <span class="n">current_time</span> <span class="o">-</span> <span class="mi">86400</span>  <span class="c1"># 86,400 seconds = 24 hours</span>
+
+        <span class="c1"># Filter out old entries</span>
+        <span class="n">cleaned_groups</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">group_id</span><span class="p">:</span> <span class="n">timestamp</span>
+            <span class="k">for</span> <span class="n">group_id</span><span class="p">,</span> <span class="n">timestamp</span> <span class="ow">in</span> <span class="n">media_groups</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">timestamp</span> <span class="o">&gt;</span> <span class="n">cutoff_time</span>
+        <span class="p">}</span>
+
+        <span class="c1"># Update the dictionary with only recent entries</span>
+        <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;processed_media_groups&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">cleaned_groups</span>
+        <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;last_media_cleanup&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">current_time</span>
+
+        <span class="c1"># Log the cleanup operation</span>
+        <span class="n">removed_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">media_groups</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">cleaned_groups</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">removed_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Cleaned up </span><span class="si">{</span><span class="n">removed_count</span><span class="si">}</span><span class="s2"> old media group entries for user </span><span class="si">{</span><span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;user_id&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;unknown&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_handle_text_msg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle text messages based on the current state&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">match</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;state&quot;</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
+                <span class="k">case</span> <span class="s2">&quot;frame&quot;</span><span class="p">:</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_frame</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+                <span class="k">case</span> <span class="kc">None</span><span class="p">:</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_start</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+                <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
+                    <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unexpected_message</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error handling text message: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="c1"># Handle unexpected errors by showing message to user</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unexpected_message</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+
+<div class="viewcode-block" id="CommandHandlers.add_admin">
+<a class="viewcode-back" href="../bot.html#bot.CommandHandlers.add_admin">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">add_admin</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Add a new admin to the bot if the correct password is provided.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="c1"># Get user information for logging</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
+        <span class="c1"># Extract text from the message</span>
+        <span class="n">message_text</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="c1"># Get command parts (split by whitespace)</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="n">message_text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># Check if there&#39;s a text after the command</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) attempted to use /add_admin without providing a password&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unexpected_message</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="c1"># Extract the password</span>
+        <span class="n">password</span> <span class="o">=</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="c1"># Check if the password matches</span>
+        <span class="k">if</span> <span class="n">password</span> <span class="o">==</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">ADMIN_PASSWORD</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) provided correct admin password&quot;</span><span class="p">)</span>
+            <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="c1"># Add admin to configuration</span>
+            <span class="k">if</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">add_admin</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">):</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) added as admin successfully&quot;</span><span class="p">)</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                    <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;registering_admin&quot;</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span>
+                <span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to add user </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) as admin&quot;</span><span class="p">)</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                    <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;failed_admin&quot;</span><span class="p">,</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span>
+                <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) attempted to use /add_admin with incorrect password&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unexpected_message</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="k">return</span>
+        <span class="k">return</span></div>
+
+
+    <span class="c1"># Add a new admin command to generate and return a metrics report</span>
+<div class="viewcode-block" id="CommandHandlers.get_metrics_report">
+<a class="viewcode-back" href="../bot.html#bot.CommandHandlers.get_metrics_report">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_metrics_report</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Generate and send a metrics report (admin only)&quot;&quot;&quot;</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+
+        <span class="c1"># Check if the user is admin</span>
+        <span class="k">if</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">}:</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unexpected_message</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
+            <span class="n">report</span> <span class="o">=</span> <span class="n">metrics</span><span class="o">.</span><span class="n">generate_daily_report</span><span class="p">()</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">back_menu</span><span class="p">(</span><span class="s2">&quot;en&quot;</span><span class="p">),</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;```</span><span class="se">\n</span><span class="si">{</span><span class="n">report</span><span class="si">}</span><span class="se">\n</span><span class="s2">```&quot;</span><span class="p">,</span> <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to generate metrics report: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">reply_text</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Error generating report: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_unexpected_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle unexpected messages&quot;&quot;&quot;</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">get_shutdown_status</span><span class="p">()</span> <span class="ow">and</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">}:</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">show_shutdown</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="s2">&quot;no_such_command&quot;</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="o">.</span><span class="n">main_menu</span><span class="p">(</span><span class="n">lang_code</span><span class="p">),</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span>
+            <span class="p">)</span>
+
+<div class="viewcode-block" id="CommandHandlers.set_shutdown">
+<a class="viewcode-back" href="../bot.html#bot.CommandHandlers.set_shutdown">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">set_shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Toggle the bot&#39;s shutdown mode (admin only).</span>
+
+<span class="sd">        This function is a placeholder for implementing shutdown functionality.</span>
+<span class="sd">        When implemented, it would allow admins to toggle whether the bot is in</span>
+<span class="sd">        shutdown mode, which prevents non-admin users from using the bot.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            update (Update): The update object from Telegram</span>
+<span class="sd">            context (ContextTypes.DEFAULT_TYPE): The context object from Telegram</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            None</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span></div>
+</div>
+
+
+<div class="viewcode-block" id="MarzahnBot">
+<a class="viewcode-back" href="../bot.html#bot.MarzahnBot">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">MarzahnBot</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main bot class that orchestrates all components&quot;&quot;&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Initialize bot components&quot;&quot;&quot;</span>
+        <span class="n">config_logger</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">bot_config</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="p">()</span>
+        <span class="c1"># Initialize components</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span> <span class="o">=</span> <span class="n">NetworkRetry</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span> <span class="o">=</span> <span class="n">AdminAuthenticator</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">bot_config</span><span class="p">)</span>
+
+        <span class="c1"># Initialize rate limiter</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span> <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="p">,</span>
+            <span class="n">window_seconds</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span>  <span class="c1"># 1-minute window for general commands</span>
+            <span class="n">max_requests</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>  <span class="c1"># 10 requests per minute for general commands</span>
+            <span class="n">media_window_seconds</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>  <span class="c1"># 5-minute window for photo processing</span>
+            <span class="n">max_media_requests</span><span class="o">=</span><span class="mi">5</span>  <span class="c1"># 5 photo processing requests per 5 minutes</span>
+        <span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span> <span class="o">=</span> <span class="n">UIBuilder</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span> <span class="o">=</span> <span class="n">MessageSender</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span> <span class="o">=</span> <span class="n">CommandHandlers</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span><span class="p">,</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">rate_limiter</span>  <span class="c1"># Pass rate limiter to command handlers</span>
+        <span class="p">)</span>
+
+<div class="viewcode-block" id="MarzahnBot.setup_handlers">
+<a class="viewcode-back" href="../bot.html#bot.MarzahnBot.setup_handlers">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">setup_handlers</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">app</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set up all handlers for the application&quot;&quot;&quot;</span>
+        <span class="c1"># Register command handlers</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;start&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">start</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;language&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">language</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;help&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">send_help</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;route&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">route</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;festival&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">festival</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;frame&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">frame</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;add_admin&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">add_admin</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;metrics&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">get_metrics_report</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">MessageHandler</span><span class="p">(</span><span class="n">filters</span><span class="o">.</span><span class="n">PHOTO</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">handle_photo</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">MessageHandler</span><span class="p">(</span><span class="n">filters</span><span class="o">.</span><span class="n">TEXT</span><span class="p">,</span>
+                                       <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">handle_text_msg</span><span class="p">))</span>
+        <span class="c1"># Register callback query handlers for menu buttons</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CallbackQueryHandler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">set_language</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;^lang_&#39;</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CallbackQueryHandler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">send_help</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;help&#39;</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CallbackQueryHandler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">festival</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;festival&#39;</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CallbackQueryHandler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">route</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;route&#39;</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CallbackQueryHandler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">description</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;description&#39;</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CallbackQueryHandler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">language</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;language&#39;</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CallbackQueryHandler</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s1">&#39;frame&#39;</span><span class="p">))</span></div>
+
+
+<div class="viewcode-block" id="MarzahnBot.run">
+<a class="viewcode-back" href="../bot.html#bot.MarzahnBot.run">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Start the bot&quot;&quot;&quot;</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Starting bot&quot;</span><span class="p">)</span>
+            <span class="c1"># Set up persistence to save user data between restarts</span>
+            <span class="n">persistence</span> <span class="o">=</span> <span class="n">PicklePersistence</span><span class="p">(</span><span class="n">filepath</span><span class="o">=</span><span class="s2">&quot;./user_data/bot_data.pkl&quot;</span><span class="p">)</span>
+            <span class="n">app</span> <span class="o">=</span> <span class="n">ApplicationBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">token</span><span class="p">(</span><span class="n">BotConfig</span><span class="o">.</span><span class="n">BOT_TOKEN</span><span class="p">)</span><span class="o">.</span><span class="n">persistence</span><span class="p">(</span><span class="n">persistence</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">()</span>
+
+            <span class="c1"># Set up handlers</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setup_handlers</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Bot is running...&quot;</span><span class="p">)</span>
+            <span class="n">app</span><span class="o">.</span><span class="n">run_polling</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">critical</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Bot crashed: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">raise</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="main">
+<a class="viewcode-back" href="../bot.html#bot.main">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Main entry point&quot;&quot;&quot;</span>
+    <span class="n">bot</span> <span class="o">=</span> <span class="n">MarzahnBot</span><span class="p">()</span>
+    <span class="n">bot</span><span class="o">.</span><span class="n">run</span><span class="p">()</span></div>
+
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">&quot;__main__&quot;</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Oleg Kelner.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

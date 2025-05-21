@@ -1,0 +1,174 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>add_frame module &mdash; Marzahn Pride Telegram Bot 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Marzahn Pride Telegram Bot
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">marzahn-pride-bot</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../add_frame.html">add_frame module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../bot.html">bot module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../broadcast_msg.html">broadcast_msg module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../i18n.html">i18n module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../mylogger.html">mylogger module</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../translation_extractor.html">translation_extractor module</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Marzahn Pride Telegram Bot</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">add_frame module</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/source/add_frame.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="module-add_frame">
+<span id="add-frame-module"></span><h1>add_frame module<a class="headerlink" href="#module-add_frame" title="Link to this heading"></a></h1>
+<dl class="py exception">
+<dt class="sig sig-object py" id="add_frame.ImageSizeError">
+<em class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">add_frame.</span></span><span class="sig-name descname"><span class="pre">ImageSizeError</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/add_frame.html#ImageSizeError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#add_frame.ImageSizeError" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Exception</span></code></p>
+<p>Exception raised when an image size is not suitable for processing.</p>
+<p>This exception is raised when the image is too small or not square enough
+to apply the frame properly.</p>
+</dd></dl>
+
+<dl class="py exception">
+<dt class="sig sig-object py" id="add_frame.UnsupportedImageError">
+<em class="property"><span class="k"><span class="pre">exception</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">add_frame.</span></span><span class="sig-name descname"><span class="pre">UnsupportedImageError</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/add_frame.html#UnsupportedImageError"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#add_frame.UnsupportedImageError" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">Exception</span></code></p>
+<p>Exception raised when an image format is not supported.</p>
+<p>This exception is raised when the bot tries to process an image
+with an unsupported format or when the image file is corrupted.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="add_frame.add_custom_frame">
+<span class="sig-prename descclassname"><span class="pre">add_frame.</span></span><span class="sig-name descname"><span class="pre">add_custom_frame</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">image_path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lang_code</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">200</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/add_frame.html#add_custom_frame"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#add_frame.add_custom_frame" title="Link to this definition"></a></dt>
+<dd><p>Add a custom frame to an image based on the language code.</p>
+<p>Uses an in-memory cache to store frames by language and size to improve performance
+when processing multiple images with the same frame.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>image_path</strong> (<em>str</em>) – Path to the input image</p></li>
+<li><p><strong>lang_code</strong> (<em>str</em>) – Language code to determine which frame to use</p></li>
+<li><p><strong>output_path</strong> (<em>str</em><em>, </em><em>optional</em>) – Path for the output image. If None, a default path is generated.</p></li>
+<li><p><strong>min_size</strong> (<em>int</em><em>, </em><em>optional</em>) – Minimum size for the image. Default is 200px.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Path to the output image with the frame applied</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>str</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><strong>FileNotFoundError</strong> – If the input image or frame is not found</p></li>
+<li><p><a class="reference internal" href="../add_frame.html#add_frame.UnsupportedImageError" title="add_frame.UnsupportedImageError"><strong>UnsupportedImageError</strong></a> – If the image format is not supported</p></li>
+<li><p><a class="reference internal" href="../add_frame.html#add_frame.ImageSizeError" title="add_frame.ImageSizeError"><strong>ImageSizeError</strong></a> – If the image is too small or not square</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="add_frame.clear_frame_cache">
+<span class="sig-prename descclassname"><span class="pre">add_frame.</span></span><span class="sig-name descname"><span class="pre">clear_frame_cache</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/add_frame.html#clear_frame_cache"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#add_frame.clear_frame_cache" title="Link to this definition"></a></dt>
+<dd><p>Clear the frame cache to free memory.</p>
+<p>This function removes all cached frames from memory, which can be useful
+for maintenance or if there are memory concerns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The number of frames that were removed from the cache</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>int</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Oleg Kelner.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
