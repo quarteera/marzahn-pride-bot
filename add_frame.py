@@ -71,14 +71,14 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
     if frame_key in FRAME_CACHE:
         # Use cached frame
         frame = FRAME_CACHE[frame_key]
-        logger.info(f"Using cached frame for language '{lang_code}'")
+        logger.debug(f"Using cached frame for language '{lang_code}'")
     else:
         # Load frame from disk
         frame_path = os.path.join("resources/frames", f"frame_{lang_code.lower()}.png")
         if not os.path.isfile(frame_path):
             raise FileNotFoundError(f"No frame available for language code '{lang_code}'")
 
-        logger.info(f"Loading frame from disk for language '{lang_code}' with size {img.width}x{img.height}")
+        logger.debug(f"Loading frame from disk for language '{lang_code}' with size {img.width}x{img.height}")
         frame = Image.open(frame_path).convert("RGBA")
         frame = frame.resize(img.size)  # Resize frame to match image
 

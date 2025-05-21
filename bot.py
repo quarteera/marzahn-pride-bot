@@ -460,7 +460,7 @@ class MessageSender:
                     logger.warning(f"Could not remove old buttons: {e}")
 
             # Send or edit the message based on context
-            logger.info(
+            logger.debug(
                 f"Sending {message_tag} to user {update.effective_user.id} ({update.effective_user.username}) in {lang_code}")
             if filepath is None:
                 if update.callback_query:
@@ -602,7 +602,7 @@ class CommandHandlers:
 
     async def _language(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle language command - allows changing language preference"""
-        logger.info(f"User {update.effective_user.id} ({update.effective_user.username}) requested language menu")
+        logger.debug(f"User {update.effective_user.id} ({update.effective_user.username}) requested language menu")
         await self._send_language_menu(update, context)
 
     async def _set_language(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -612,7 +612,7 @@ class CommandHandlers:
         username = update.effective_user.username
 
         try:
-            logger.info(f"User {user_id} ({username}) selecting language")
+            logger.debug(f"User {user_id} ({username}) selecting language")
             await NetworkRetry.retry_on_exception(query.answer)
 
             callback_data = query.data
@@ -621,7 +621,7 @@ class CommandHandlers:
             # Extract language code from callback data
             lang_code = callback_data.replace("lang_", "").replace("_start", "")
             context.user_data["lang"] = lang_code
-            logger.info(f"User {user_id} ({username}) selected language: {lang_code}")
+            logger.debug(f"User {user_id} ({username}) selected language: {lang_code}")
 
             # Log language selection in metrics
             from mylogger import metrics
@@ -702,7 +702,7 @@ class CommandHandlers:
         user_id = update.effective_user.id
         username = update.effective_user.username
 
-        logger.info(f"User {user_id} ({username}) sent a photo")
+        logger.debug(f"User {user_id} ({username}) sent a photo")
 
         # Log photo submission in metrics
         from mylogger import metrics
@@ -756,13 +756,13 @@ class CommandHandlers:
 
                     # Save the file
                     await self.message_sender.network_retry.retry_on_exception(file.download_to_drive, filename)
-                    logger.info(
+                    logger.debug(
                         f"Photo from user {update.effective_user.id} ({update.effective_user.username}) saved as {filename}")
 
                     # Apply frame
                     try:
                         route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
-                        logger.info(
+                        logger.debug(
                             f"Photo from user {update.effective_user.id} ({update.effective_user.username}) with applied frame saved as {route_pic_path}")
                     except UnsupportedImageError as e:
                         logger.error(f"Unsupported image format: {e}")
@@ -794,7 +794,7 @@ class CommandHandlers:
                         f"Photo from user {update.effective_user.id} ({update.effective_user.username}) with applied frame have been sent successfully. Removing from the drive...")
                     os.remove(filename)
                     os.remove(route_pic_path)
-                    logger.info("Photos removed successfully!")
+                    logger.debug("Photos removed successfully!")
 
                 except Exception as e:
                     logger.error(f"Failed to handle photo: {str(e)}")
@@ -850,7 +850,7 @@ class CommandHandlers:
         # Log the cleanup operation
         removed_count = len(media_groups) - len(cleaned_groups)
         if removed_count > 0:
-            logger.info(
+            logger.debug(
                 f"Cleaned up {removed_count} old media group entries for user {context.user_data.get('user_id', 'unknown')}")
 
     async def _handle_text_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):

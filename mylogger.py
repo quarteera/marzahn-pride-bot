@@ -329,17 +329,17 @@ def config_logger():
     warning_handler.setFormatter(log_formatter)
     warning_handler.rotator = compress_rotated_log
 
-    # 2. INFO level handler
-    info_log_path = os.path.join(log_dir, "bot_info.log")
-    info_handler = TimedRotatingFileHandler(
-        info_log_path,
+    # 2. DEBUG level handler
+    debug_log_path = os.path.join(log_dir, "bot_debug.log")
+    debug_handler = TimedRotatingFileHandler(
+        debug_log_path,
         when="d",  # rotate daily
         interval=1,  # every day
         backupCount=5  # keep 5 old logs
     )
-    info_handler.setLevel(logging.INFO)  # INFO and above
-    info_handler.setFormatter(log_formatter)
-    info_handler.rotator = compress_rotated_log
+    debug_handler.setLevel(logging.DEBUG)  # DEBUG and above
+    debug_handler.setFormatter(log_formatter)
+    debug_handler.rotator = compress_rotated_log
 
     # 3. Console handler (keeping this from your original config)
     stream_handler = logging.StreamHandler()
@@ -352,7 +352,7 @@ def config_logger():
 
     # Add all handlers to logger
     logger.addHandler(warning_handler)
-    logger.addHandler(info_handler)
+    logger.addHandler(debug_handler)
     logger.addHandler(stream_handler)
     logger.addHandler(remote_handler)
 
