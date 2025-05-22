@@ -22,6 +22,7 @@ from mylogger import logger, config_logger
 from functools import wraps
 from add_frame import add_custom_frame, UnsupportedImageError, ImageSizeError
 import json
+import re
 
 # Load environment variables from secrets file
 load_dotenv(dotenv_path="./resources/secrets.env")
@@ -959,6 +960,19 @@ class CommandHandlers:
             None
         """
         return
+
+    # Parse language-tagged blocks into a dictionary
+    @staticmethod
+    def _parse_broadcast_message(message: str) -> dict:
+        # Match [lang]\n<text until next tag or end>
+        pattern = r"\[([a-z]{2})\]\s*(.*?)(?=\n\[[a-z]{2}\]|\Z)"
+        matches = re.findall(pattern, message, re.DOTALL)
+
+        message_dict = {}
+        for lang, text in matches:
+            message_dict[lang] = text.strip()
+        return message_dict
+
 
 class MarzahnBot:
     """Main bot class that orchestrates all components"""
