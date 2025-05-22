@@ -25,7 +25,7 @@ import json
 import re
 
 # Load environment variables from secrets file
-load_dotenv()
+load_dotenv(dotenv_path=".env")
 
 
 class AdminAuthenticator:
