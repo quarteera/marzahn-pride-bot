@@ -6,6 +6,5 @@ marzahn-pride-bot
 
    add_frame
    bot
-   broadcast_msg
    i18n
    mylogger

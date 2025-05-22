@@ -65,6 +65,9 @@ class AdminAuthenticator:
     def get_shutdown_status(self):
         return self.enable_shutdown
 
+    def set_shutdown_status(self, status):
+        self.enable_shutdown = status
+
 
 class RateLimiter:
     """Class to handle rate limiting for bot commands and actions"""
