@@ -1,0 +1,10 @@
+# Ignore everything by default
+**
+
+# But keep only what's needed
+!add_frame.py
+!bot.py
+!i18n.py
+!mylogger.py
+!requirements.txt
+!resources/
