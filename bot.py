@@ -434,6 +434,7 @@ class MessageSender:
             message_text = messages[message_tag][lang_code]
         else:
             message_text = custom_message
+            message_tag = f"Custom message: '{message_text[:20]}{'...' if len(message_text) > 20 else ''}'"
         overwrite = context.user_data.get("overwrite", False)
 
         # Track feature usage via message tag in metrics
