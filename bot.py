@@ -527,6 +527,62 @@ class MessageSender:
             from mylogger import metrics
             metrics.log_error(user_id, username, "message_send_error", f"{message_tag}: {str(e)}")
 
+    async def broadcast_msg(self, user_data, message_dict, bot):
+        """
+        Send a message to all users in user_data according to their language code
+        using the provided message_sender.
+
+        Args:
+            user_data (dict): Dictionary containing user data with language codes
+            message_dict (dict): Dictionary containing messages in different languages
+                                Format: {language_code: message_text}
+            bot: The bot instance for sending messages
+
+        Returns:
+            tuple: (success_count, failure_count)
+        """
+        success_count = 0
+        failure_count = 0
+
+        logger.info(f"Starting broadcast to {len(user_data)} users")
+
+        for user_id, data in user_data.items():
+            # Convert user_id to integer if it's a string
+            user_id_int = int(user_id)
+            # Get the user's language code, default to English if not found
+            lang_code = data.get("lang", BotConfig.DEFAULT_LANGUAGE)
+            # If the language code is not in the message dictionary, use English
+            if lang_code not in message_dict:
+                lang_code = BotConfig.DEFAULT_LANGUAGE
+            # Get the message for the user's language
+            message_text = message_dict[lang_code]
+
+            try:
+                # Send or edit the message based on context
+                logger.debug(
+                    f"Sending broadcast message to user {user_id} in {lang_code}: '{message_text[:20]}{'...' if len(message_text) > 20 else ''}'")
+
+                # Send the message with retry logic
+                await self.network_retry.retry_on_exception(
+                    bot.send_message,
+                    chat_id=user_id_int,
+                    text=message_text,
+                    parse_mode="Markdown"
+                )
+
+                logger.debug(f"Successfully sent broadcast message to user {user_id} in {lang_code}")
+                success_count += 1
+
+                # Small delay to avoid hitting rate limits
+                await asyncio.sleep(0.1)
+
+            except Exception as e:
+                logger.error(f"Failed to send broadcast message to user {user_id}: {e}")
+                failure_count += 1
+
+        logger.info(f"Broadcast completed. Success: {success_count}, Failures: {failure_count}")
+        return success_count, failure_count
+
 
 class CommandHandlers:
     """Class for handling bot commands and callbacks"""
