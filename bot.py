@@ -992,7 +992,8 @@ class CommandHandlers:
     async def _unexpected_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle unexpected messages"""
         user_id = update.effective_user.id
-        if self.admin_authenticator.get_shutdown_status() and user_id not in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
+        if self.admin_authenticator.get_shutdown_status() and user_id not in {admin["id"] for admin in
+                                                                              BotConfig.ADMIN_IDS}:
             await self.admin_authenticator.show_shutdown(update, context)
         else:
             lang_code = BotConfig.get_lang_code(update, context)
@@ -1029,6 +1030,103 @@ class CommandHandlers:
         for lang, text in matches:
             message_dict[lang] = text.strip()
         return message_dict
+
+    async def broadcast(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """
+        Handle /broadcast command (admin only).
+        Usage: /broadcast <message_text>
+        """
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
+        # Check if the user is admin
+        if user_id not in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
+            await self._unexpected_message(update, context)
+            return
+
+        # Extract text from the message
+        message_text = update.message.text.strip()
+
+        # Get command parts (split by whitespace, keeping the rest as one piece)
+        parts = message_text.split(maxsplit=1)
+
+        # Check if there's a message after the command
+        if len(parts) < 2:
+            logger.warning(f"Admin {user_id} ({username}) attempted to use /broadcast without providing a message")
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="Usage: /broadcast `message_text`\nPlease provide a message to broadcast to all users.",
+                parse_mode="Markdown")
+            return
+
+        # Extract the broadcast message
+        broadcast_message = parts[1].strip()
+
+        if not broadcast_message:
+            await self.message_sender.send_message(
+                update, context, message_tag="shutdown",
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="Please provide a non-empty message to broadcast.", parse_mode="Markdown"
+            )
+            return
+
+        try:
+            logger.info(f"Admin {user_id} ({username}) initiated broadcast.")
+
+            # Get all user data from persistence
+            user_data = context.application.user_data
+
+            if not user_data:
+                await self.message_sender.send_message(
+                    update, context, message_tag=None,
+                    markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                    custom_message="No users found in the database.", parse_mode="Markdown"
+                )
+                return
+
+            # Create the message dictionary for all supported languages
+            # In this simple implementation, we'll send the same message to everyone
+            # You can modify this to support different language versions
+            message_dict = self._parse_broadcast_message(broadcast_message)
+
+            # Send confirmation to admin
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message=f"Starting broadcast to {len(user_data)} users...\nMessage: '{broadcast_message[:20]}{'...' if len(broadcast_message) > 20 else ''}'",
+                parse_mode="Markdown"
+            )
+
+            # Perform the broadcast
+            success_count, failure_count = await self.message_sender.broadcast_msg(
+                user_data, message_dict, context.bot
+            )
+
+            # Send results to admin
+            result_message = (
+                f"**Broadcast completed!**\n"
+                f"✅ Successfully sent: *{success_count}*\n"
+                f"❌ Failed to send: *{failure_count}*\n"
+                f"📊 Total users: *{len(user_data)}*"
+            )
+
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message=result_message, parse_mode="Markdown"
+            )
+            # Log the broadcast completion
+            logger.info(
+                f"Broadcast by admin {user_id} ({username}) completed. Success: {success_count}, Failures: {failure_count}")
+
+        except Exception as e:
+            logger.error(f"Failed to execute broadcast: {e}")
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message=f"Error executing broadcast: {str(e)}", parse_mode="Markdown"
+            )
 
 
 class MarzahnBot:
@@ -1071,6 +1169,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
         app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
+        app.add_handler(CommandHandler("broadcast", self.command_handlers.broadcast))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         app.add_handler(MessageHandler(filters.TEXT,
                                        self.command_handlers.handle_text_msg))
