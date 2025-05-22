@@ -92,6 +92,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">add_frame</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_custom_frame</span><span class="p">,</span> <span class="n">UnsupportedImageError</span><span class="p">,</span> <span class="n">ImageSizeError</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
 <span class="c1"># Load environment variables from secrets file</span>
 <span class="n">load_dotenv</span><span class="p">(</span><span class="n">dotenv_path</span><span class="o">=</span><span class="s2">&quot;./resources/secrets.env&quot;</span><span class="p">)</span>
@@ -143,6 +144,12 @@
 <a class="viewcode-back" href="../bot.html#bot.AdminAuthenticator.get_shutdown_status">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">get_shutdown_status</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">enable_shutdown</span></div>
+
+
+<div class="viewcode-block" id="AdminAuthenticator.set_shutdown_status">
+<a class="viewcode-back" href="../bot.html#bot.AdminAuthenticator.set_shutdown_status">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">set_shutdown_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">status</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">enable_shutdown</span> <span class="o">=</span> <span class="n">status</span></div>
 </div>
 
 
@@ -545,8 +552,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">MessageSender</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for handling message sending and editing logic&quot;&quot;&quot;</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">network_retry</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">network_retry</span><span class="p">,</span> <span class="n">admin_authenticator</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span> <span class="o">=</span> <span class="n">network_retry</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span> <span class="o">=</span> <span class="n">admin_authenticator</span>
 
 <div class="viewcode-block" id="MessageSender.send_message">
 <a class="viewcode-back" href="../bot.html#bot.MessageSender.send_message">[docs]</a>
@@ -561,6 +569,7 @@
             <span class="n">message_text</span> <span class="o">=</span> <span class="n">messages</span><span class="p">[</span><span class="n">message_tag</span><span class="p">][</span><span class="n">lang_code</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">message_text</span> <span class="o">=</span> <span class="n">custom_message</span>
+            <span class="n">message_tag</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Custom message: &#39;</span><span class="si">{</span><span class="n">message_text</span><span class="p">[:</span><span class="mi">20</span><span class="p">]</span><span class="si">}{</span><span class="s1">&#39;...&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">message_text</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="si">}</span><span class="s2">&#39;&quot;</span>
         <span class="n">overwrite</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 
         <span class="c1"># Track feature usage via message tag in metrics</span>
@@ -588,7 +597,7 @@
                     <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Could not remove old buttons: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
             <span class="c1"># Send or edit the message based on context</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">&quot;Sending </span><span class="si">{</span><span class="n">message_tag</span><span class="si">}</span><span class="s2"> to user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) in </span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">filepath</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">update</span><span class="o">.</span><span class="n">callback_query</span><span class="p">:</span>
@@ -652,6 +661,68 @@
             <span class="c1"># Log error in metrics</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
             <span class="n">metrics</span><span class="o">.</span><span class="n">log_error</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="s2">&quot;message_send_error&quot;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">message_tag</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="MessageSender.broadcast_msg">
+<a class="viewcode-back" href="../bot.html#bot.MessageSender.broadcast_msg">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">broadcast_msg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_data</span><span class="p">,</span> <span class="n">message_dict</span><span class="p">,</span> <span class="n">bot</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Send a message to all users in user_data according to their language code</span>
+<span class="sd">        using the provided message_sender.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            user_data (dict): Dictionary containing user data with language codes</span>
+<span class="sd">            message_dict (dict): Dictionary containing messages in different languages</span>
+<span class="sd">                                Format: {language_code: message_text}</span>
+<span class="sd">            bot: The bot instance for sending messages</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            tuple: (success_count, failure_count)</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">success_count</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">failure_count</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Starting broadcast to </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">user_data</span><span class="p">)</span><span class="si">}</span><span class="s2"> users&quot;</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">user_id</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">user_data</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="c1"># Convert user_id to integer if it&#39;s a string</span>
+            <span class="n">user_id_int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">user_id</span><span class="p">)</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">get_shutdown_status</span><span class="p">()</span> <span class="ow">and</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span>
+                                                                                  <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">admin_ids</span><span class="p">}:</span>
+                <span class="k">continue</span>
+            <span class="c1"># Get the user&#39;s language code, default to English if not found</span>
+            <span class="n">lang_code</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;lang&quot;</span><span class="p">,</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">DEFAULT_LANGUAGE</span><span class="p">)</span>
+            <span class="c1"># If the language code is not in the message dictionary, use English</span>
+            <span class="k">if</span> <span class="n">lang_code</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">message_dict</span><span class="p">:</span>
+                <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">DEFAULT_LANGUAGE</span>
+            <span class="c1"># Get the message for the user&#39;s language</span>
+            <span class="n">message_text</span> <span class="o">=</span> <span class="n">message_dict</span><span class="p">[</span><span class="n">lang_code</span><span class="p">]</span>
+
+            <span class="k">try</span><span class="p">:</span>
+                <span class="c1"># Send or edit the message based on context</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">&quot;Sending broadcast message to user </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">: &#39;</span><span class="si">{</span><span class="n">message_text</span><span class="p">[:</span><span class="mi">20</span><span class="p">]</span><span class="si">}{</span><span class="s1">&#39;...&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">message_text</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">)</span>
+
+                <span class="c1"># Send the message with retry logic</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span>
+                    <span class="n">bot</span><span class="o">.</span><span class="n">send_message</span><span class="p">,</span>
+                    <span class="n">chat_id</span><span class="o">=</span><span class="n">user_id_int</span><span class="p">,</span>
+                    <span class="n">text</span><span class="o">=</span><span class="n">message_text</span><span class="p">,</span>
+                    <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span>
+                <span class="p">)</span>
+
+                <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Successfully sent broadcast message to user </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">success_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+                <span class="c1"># Small delay to avoid hitting rate limits</span>
+                <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+
+            <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to send broadcast message to user </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+                <span class="n">failure_count</span> <span class="o">+=</span> <span class="mi">1</span>
+
+        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Broadcast completed. Success: </span><span class="si">{</span><span class="n">success_count</span><span class="si">}</span><span class="s2">, Failures: </span><span class="si">{</span><span class="n">failure_count</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">success_count</span><span class="p">,</span> <span class="n">failure_count</span></div>
 </div>
 
 
@@ -734,7 +805,7 @@
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_language</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle language command - allows changing language preference&quot;&quot;&quot;</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) requested language menu&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) requested language menu&quot;</span><span class="p">)</span>
         <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_language_menu</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_set_language</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
@@ -744,7 +815,7 @@
         <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
 
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) selecting language&quot;</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) selecting language&quot;</span><span class="p">)</span>
             <span class="k">await</span> <span class="n">NetworkRetry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span><span class="n">query</span><span class="o">.</span><span class="n">answer</span><span class="p">)</span>
 
             <span class="n">callback_data</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">data</span>
@@ -753,7 +824,7 @@
             <span class="c1"># Extract language code from callback data</span>
             <span class="n">lang_code</span> <span class="o">=</span> <span class="n">callback_data</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;lang_&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;_start&quot;</span><span class="p">,</span> <span class="s2">&quot;&quot;</span><span class="p">)</span>
             <span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="p">[</span><span class="s2">&quot;lang&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">lang_code</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) selected language: </span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) selected language: </span><span class="si">{</span><span class="n">lang_code</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
             <span class="c1"># Log language selection in metrics</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
@@ -834,7 +905,7 @@
         <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
         <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
 
-        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) sent a photo&quot;</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;User </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) sent a photo&quot;</span><span class="p">)</span>
 
         <span class="c1"># Log photo submission in metrics</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">mylogger</span><span class="w"> </span><span class="kn">import</span> <span class="n">metrics</span>
@@ -888,13 +959,13 @@
 
                     <span class="c1"># Save the file</span>
                     <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">network_retry</span><span class="o">.</span><span class="n">retry_on_exception</span><span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">download_to_drive</span><span class="p">,</span> <span class="n">filename</span><span class="p">)</span>
-                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
                         <span class="sa">f</span><span class="s2">&quot;Photo from user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) saved as </span><span class="si">{</span><span class="n">filename</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
                     <span class="c1"># Apply frame</span>
                     <span class="k">try</span><span class="p">:</span>
                         <span class="n">route_pic_path</span> <span class="o">=</span> <span class="n">add_custom_frame</span><span class="p">(</span><span class="n">image_path</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span> <span class="n">lang_code</span><span class="o">=</span><span class="n">lang_code</span><span class="p">)</span>
-                        <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
                             <span class="sa">f</span><span class="s2">&quot;Photo from user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) with applied frame saved as </span><span class="si">{</span><span class="n">route_pic_path</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
                     <span class="k">except</span> <span class="n">UnsupportedImageError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                         <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Unsupported image format: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -926,7 +997,7 @@
                         <span class="sa">f</span><span class="s2">&quot;Photo from user </span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span><span class="si">}</span><span class="s2">) with applied frame have been sent successfully. Removing from the drive...&quot;</span><span class="p">)</span>
                     <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
                     <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">route_pic_path</span><span class="p">)</span>
-                    <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Photos removed successfully!&quot;</span><span class="p">)</span>
+                    <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">&quot;Photos removed successfully!&quot;</span><span class="p">)</span>
 
                 <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
                     <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to handle photo: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -982,7 +1053,7 @@
         <span class="c1"># Log the cleanup operation</span>
         <span class="n">removed_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">media_groups</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">cleaned_groups</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">removed_count</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">&quot;Cleaned up </span><span class="si">{</span><span class="n">removed_count</span><span class="si">}</span><span class="s2"> old media group entries for user </span><span class="si">{</span><span class="n">context</span><span class="o">.</span><span class="n">user_data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;user_id&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;unknown&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_handle_text_msg</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
@@ -1072,7 +1143,8 @@
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_unexpected_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">&quot;&quot;&quot;Handle unexpected messages&quot;&quot;&quot;</span>
         <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">get_shutdown_status</span><span class="p">()</span> <span class="ow">and</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">}:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">get_shutdown_status</span><span class="p">()</span> <span class="ow">and</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span>
+                                                                              <span class="n">BotConfig</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">}:</span>
             <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">show_shutdown</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">lang_code</span> <span class="o">=</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">get_lang_code</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
@@ -1099,7 +1171,120 @@
 <span class="sd">            None</span>
 <span class="sd">        &quot;&quot;&quot;</span>
         <span class="k">return</span></div>
+
+
+    <span class="c1"># Parse language-tagged blocks into a dictionary</span>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_parse_broadcast_message</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+        <span class="c1"># Match [lang]\n&lt;text until next tag or end&gt;</span>
+        <span class="n">pattern</span> <span class="o">=</span> <span class="sa">r</span><span class="s2">&quot;\[([a-z]</span><span class="si">{2}</span><span class="s2">)\]\s*(.*?)(?=\n\[[a-z]</span><span class="si">{2}</span><span class="s2">\]|\Z)&quot;</span>
+        <span class="n">matches</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">findall</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">DOTALL</span><span class="p">)</span>
+
+        <span class="n">message_dict</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">lang</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="n">matches</span><span class="p">:</span>
+            <span class="n">message_dict</span><span class="p">[</span><span class="n">lang</span><span class="p">]</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">return</span> <span class="n">message_dict</span>
+
+<div class="viewcode-block" id="CommandHandlers.broadcast">
+<a class="viewcode-back" href="../bot.html#bot.CommandHandlers.broadcast">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">broadcast</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">update</span><span class="p">:</span> <span class="n">Update</span><span class="p">,</span> <span class="n">context</span><span class="p">:</span> <span class="n">ContextTypes</span><span class="o">.</span><span class="n">DEFAULT_TYPE</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">        Handle /broadcast command (admin only).</span>
+<span class="sd">        Usage: /broadcast &lt;message_text&gt;</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
+
+        <span class="c1"># Check if the user is admin</span>
+        <span class="k">if</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">}:</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unexpected_message</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="c1"># Extract text from the message</span>
+        <span class="n">message_text</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+        <span class="c1"># Get command parts (split by whitespace, keeping the rest as one piece)</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="n">message_text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="c1"># Check if there&#39;s a message after the command</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) attempted to use /broadcast without providing a message&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="s2">&quot;Usage: /broadcast `message_text`</span><span class="se">\n</span><span class="s2">Please provide a message to broadcast to all users.&quot;</span><span class="p">,</span>
+                <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="c1"># Extract the broadcast message</span>
+        <span class="n">broadcast_message</span> <span class="o">=</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">broadcast_message</span><span class="p">:</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="s2">&quot;shutdown&quot;</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="s2">&quot;Please provide a non-empty message to broadcast.&quot;</span><span class="p">,</span> <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span>
+            <span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) initiated broadcast.&quot;</span><span class="p">)</span>
+
+            <span class="c1"># Get all user data from persistence</span>
+            <span class="n">user_data</span> <span class="o">=</span> <span class="n">context</span><span class="o">.</span><span class="n">application</span><span class="o">.</span><span class="n">user_data</span>
+
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">user_data</span><span class="p">:</span>
+                <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                    <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                    <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                    <span class="n">custom_message</span><span class="o">=</span><span class="s2">&quot;No users found in the database.&quot;</span><span class="p">,</span> <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span>
+                <span class="p">)</span>
+                <span class="k">return</span>
+
+            <span class="c1"># Create the message dictionary for all supported languages</span>
+            <span class="c1"># In this simple implementation, we&#39;ll send the same message to everyone</span>
+            <span class="c1"># You can modify this to support different language versions</span>
+            <span class="n">message_dict</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parse_broadcast_message</span><span class="p">(</span><span class="n">broadcast_message</span><span class="p">)</span>
+
+            <span class="c1"># Send confirmation to admin</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Starting broadcast to </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">user_data</span><span class="p">)</span><span class="si">}</span><span class="s2"> users...</span><span class="se">\n</span><span class="s2">Message: &#39;</span><span class="si">{</span><span class="n">broadcast_message</span><span class="p">[:</span><span class="mi">20</span><span class="p">]</span><span class="si">}{</span><span class="s1">&#39;...&#39;</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="nb">len</span><span class="p">(</span><span class="n">broadcast_message</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="si">}</span><span class="s2">&#39;&quot;</span><span class="p">,</span>
+                <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span>
+            <span class="p">)</span>
+
+            <span class="c1"># Perform the broadcast</span>
+            <span class="n">success_count</span><span class="p">,</span> <span class="n">failure_count</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">broadcast_msg</span><span class="p">(</span>
+                <span class="n">user_data</span><span class="p">,</span> <span class="n">message_dict</span><span class="p">,</span> <span class="n">context</span><span class="o">.</span><span class="n">bot</span>
+            <span class="p">)</span>
+
+            <span class="c1"># Send results to admin</span>
+            <span class="n">result_message</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;**Broadcast completed!**</span><span class="se">\n</span><span class="s2">&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;✅ Successfully sent: *</span><span class="si">{</span><span class="n">success_count</span><span class="si">}</span><span class="s2">*</span><span class="se">\n</span><span class="s2">&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;❌ Failed to send: *</span><span class="si">{</span><span class="n">failure_count</span><span class="si">}</span><span class="s2">*</span><span class="se">\n</span><span class="s2">&quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;📊 Total users: *</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">user_data</span><span class="p">)</span><span class="si">}</span><span class="s2">*&quot;</span>
+            <span class="p">)</span>
+
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="n">result_message</span><span class="p">,</span> <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span>
+            <span class="p">)</span>
+            <span class="c1"># Log the broadcast completion</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">&quot;Broadcast by admin </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) completed. Success: </span><span class="si">{</span><span class="n">success_count</span><span class="si">}</span><span class="s2">, Failures: </span><span class="si">{</span><span class="n">failure_count</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Failed to execute broadcast: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;Error executing broadcast: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span>
+            <span class="p">)</span></div>
 </div>
+
 
 
 <div class="viewcode-block" id="MarzahnBot">
@@ -1125,7 +1310,7 @@
         <span class="p">)</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">ui_builder</span> <span class="o">=</span> <span class="n">UIBuilder</span><span class="p">()</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span> <span class="o">=</span> <span class="n">MessageSender</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span> <span class="o">=</span> <span class="n">MessageSender</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">network_retry</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span> <span class="o">=</span> <span class="n">CommandHandlers</span><span class="p">(</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="p">,</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="p">,</span>
@@ -1146,6 +1331,7 @@
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;frame&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">frame</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;add_admin&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">add_admin</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;metrics&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">get_metrics_report</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;broadcast&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">broadcast</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">MessageHandler</span><span class="p">(</span><span class="n">filters</span><span class="o">.</span><span class="n">PHOTO</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">handle_photo</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">MessageHandler</span><span class="p">(</span><span class="n">filters</span><span class="o">.</span><span class="n">TEXT</span><span class="p">,</span>
                                        <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">handle_text_msg</span><span class="p">))</span>

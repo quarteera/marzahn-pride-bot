@@ -50,6 +50,7 @@
 <li class="toctree-l2 current"><a class="current reference internal" href="#">mylogger module</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#mylogger.RemoteHTTPLogHandler"><code class="docutils literal notranslate"><span class="pre">RemoteHTTPLogHandler</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#mylogger.RemoteHTTPLogHandler.emit"><code class="docutils literal notranslate"><span class="pre">RemoteHTTPLogHandler.emit()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#mylogger.RemoteHTTPLogHandler.wait_for_pending_logs"><code class="docutils literal notranslate"><span class="pre">RemoteHTTPLogHandler.wait_for_pending_logs()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#mylogger.UserMetricsTracker"><code class="docutils literal notranslate"><span class="pre">UserMetricsTracker</span></code></a><ul>
@@ -109,6 +110,23 @@
 <dd><p>Do whatever it takes to actually log the specified logging record.</p>
 <p>This version is intended to be implemented by subclasses and so
 raises a NotImplementedError.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="mylogger.RemoteHTTPLogHandler.wait_for_pending_logs">
+<span class="sig-name descname"><span class="pre">wait_for_pending_logs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/mylogger.html#RemoteHTTPLogHandler.wait_for_pending_logs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.RemoteHTTPLogHandler.wait_for_pending_logs" title="Link to this definition"></a></dt>
+<dd><p>Wait for all pending log sends to complete.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>timeout</strong> (<em>float</em>) – Maximum time to wait in seconds</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if all threads completed, False if timed out</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>bool</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
@@ -180,6 +198,7 @@ raises a NotImplementedError.</p>
 <dd><p>Configure the logging system for the bot.</p>
 <p>This function sets up multiple log handlers:
 - WARNING level handler for important warnings and errors
+- DEBUG level handler for detailed debugging information
 - INFO level handler for general information
 - Console handler for terminal output
 - Remote HTTP handler for sending logs to a remote server</p>

@@ -46,7 +46,6 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">marzahn-pride-bot</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="add_frame.html">add_frame module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="bot.html">bot module</a></li>
-<li class="toctree-l2"><a class="reference internal" href="broadcast_msg.html">broadcast_msg module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="i18n.html">i18n module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mylogger.html">mylogger module</a></li>
 </ul>
@@ -92,6 +91,7 @@
 <li class="toctree-l2"><a class="reference internal" href="bot.html#bot.AdminAuthenticator"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="bot.html#bot.AdminAuthenticator.check_shutdown"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.check_shutdown()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="bot.html#bot.AdminAuthenticator.get_shutdown_status"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.get_shutdown_status()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="bot.html#bot.AdminAuthenticator.set_shutdown_status"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.set_shutdown_status()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="bot.html#bot.AdminAuthenticator.show_shutdown"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.show_shutdown()</span></code></a></li>
 </ul>
 </li>
@@ -109,6 +109,7 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="bot.html#bot.CommandHandlers"><code class="docutils literal notranslate"><span class="pre">CommandHandlers</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="bot.html#bot.CommandHandlers.add_admin"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.add_admin()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="bot.html#bot.CommandHandlers.broadcast"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.broadcast()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="bot.html#bot.CommandHandlers.get_metrics_report"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.get_metrics_report()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="bot.html#bot.CommandHandlers.set_shutdown"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.set_shutdown()</span></code></a></li>
 </ul>
@@ -119,6 +120,7 @@
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="bot.html#bot.MessageSender"><code class="docutils literal notranslate"><span class="pre">MessageSender</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="bot.html#bot.MessageSender.broadcast_msg"><code class="docutils literal notranslate"><span class="pre">MessageSender.broadcast_msg()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="bot.html#bot.MessageSender.send_message"><code class="docutils literal notranslate"><span class="pre">MessageSender.send_message()</span></code></a></li>
 </ul>
 </li>
@@ -140,11 +142,11 @@
 <li class="toctree-l2"><a class="reference internal" href="bot.html#bot.main"><code class="docutils literal notranslate"><span class="pre">main()</span></code></a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="broadcast_msg.html">broadcast_msg module</a></li>
 <li class="toctree-l1"><a class="reference internal" href="i18n.html">i18n module</a></li>
 <li class="toctree-l1"><a class="reference internal" href="mylogger.html">mylogger module</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="mylogger.html#mylogger.RemoteHTTPLogHandler"><code class="docutils literal notranslate"><span class="pre">RemoteHTTPLogHandler</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="mylogger.html#mylogger.RemoteHTTPLogHandler.emit"><code class="docutils literal notranslate"><span class="pre">RemoteHTTPLogHandler.emit()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="mylogger.html#mylogger.RemoteHTTPLogHandler.wait_for_pending_logs"><code class="docutils literal notranslate"><span class="pre">RemoteHTTPLogHandler.wait_for_pending_logs()</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="mylogger.html#mylogger.UserMetricsTracker"><code class="docutils literal notranslate"><span class="pre">UserMetricsTracker</span></code></a><ul>

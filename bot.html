@@ -49,6 +49,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#bot.AdminAuthenticator"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#bot.AdminAuthenticator.check_shutdown"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.check_shutdown()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#bot.AdminAuthenticator.get_shutdown_status"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.get_shutdown_status()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#bot.AdminAuthenticator.set_shutdown_status"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.set_shutdown_status()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#bot.AdminAuthenticator.show_shutdown"><code class="docutils literal notranslate"><span class="pre">AdminAuthenticator.show_shutdown()</span></code></a></li>
 </ul>
 </li>
@@ -66,6 +67,7 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#bot.CommandHandlers"><code class="docutils literal notranslate"><span class="pre">CommandHandlers</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#bot.CommandHandlers.add_admin"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.add_admin()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#bot.CommandHandlers.broadcast"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.broadcast()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#bot.CommandHandlers.get_metrics_report"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.get_metrics_report()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#bot.CommandHandlers.set_shutdown"><code class="docutils literal notranslate"><span class="pre">CommandHandlers.set_shutdown()</span></code></a></li>
 </ul>
@@ -76,6 +78,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#bot.MessageSender"><code class="docutils literal notranslate"><span class="pre">MessageSender</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#bot.MessageSender.broadcast_msg"><code class="docutils literal notranslate"><span class="pre">MessageSender.broadcast_msg()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#bot.MessageSender.send_message"><code class="docutils literal notranslate"><span class="pre">MessageSender.send_message()</span></code></a></li>
 </ul>
 </li>
@@ -146,6 +149,11 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="bot.AdminAuthenticator.get_shutdown_status">
 <span class="sig-name descname"><span class="pre">get_shutdown_status</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#AdminAuthenticator.get_shutdown_status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.AdminAuthenticator.get_shutdown_status" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="bot.AdminAuthenticator.set_shutdown_status">
+<span class="sig-name descname"><span class="pre">set_shutdown_status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">status</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#AdminAuthenticator.set_shutdown_status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.AdminAuthenticator.set_shutdown_status" title="Link to this definition"></a></dt>
 <dd></dd></dl>
 
 <dl class="py method">
@@ -223,6 +231,13 @@
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="bot.CommandHandlers.broadcast">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">broadcast</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">update</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Update</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">CallbackContext</span><span class="p"><span class="pre">[</span></span><span class="pre">ExtBot</span><span class="p"><span class="pre">[</span></span><span class="pre">None</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#CommandHandlers.broadcast"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.CommandHandlers.broadcast" title="Link to this definition"></a></dt>
+<dd><p>Handle /broadcast command (admin only).
+Usage: /broadcast &lt;message_text&gt;</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="bot.CommandHandlers.get_metrics_report">
 <em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">get_metrics_report</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">update</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Update</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">CallbackContext</span><span class="p"><span class="pre">[</span></span><span class="pre">ExtBot</span><span class="p"><span class="pre">[</span></span><span class="pre">None</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#CommandHandlers.get_metrics_report"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.CommandHandlers.get_metrics_report" title="Link to this definition"></a></dt>
 <dd><p>Generate and send a metrics report (admin only)</p>
@@ -271,9 +286,32 @@ shutdown mode, which prevents non-admin users from using the bot.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="bot.MessageSender">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bot.</span></span><span class="sig-name descname"><span class="pre">MessageSender</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">network_retry</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#MessageSender"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.MessageSender" title="Link to this definition"></a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">bot.</span></span><span class="sig-name descname"><span class="pre">MessageSender</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">network_retry</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">admin_authenticator</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#MessageSender"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.MessageSender" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Class for handling message sending and editing logic</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="bot.MessageSender.broadcast_msg">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">broadcast_msg</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">user_data</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">message_dict</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bot</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#MessageSender.broadcast_msg"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.MessageSender.broadcast_msg" title="Link to this definition"></a></dt>
+<dd><p>Send a message to all users in user_data according to their language code
+using the provided message_sender.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>user_data</strong> (<em>dict</em>) – Dictionary containing user data with language codes</p></li>
+<li><p><strong>message_dict</strong> (<em>dict</em>) – Dictionary containing messages in different languages
+Format: {language_code: message_text}</p></li>
+<li><p><strong>bot</strong> – The bot instance for sending messages</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>(success_count, failure_count)</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="bot.MessageSender.send_message">
 <em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">send_message</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">update</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Update</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">context</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">CallbackContext</span><span class="p"><span class="pre">[</span></span><span class="pre">ExtBot</span><span class="p"><span class="pre">[</span></span><span class="pre">None</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">message_tag</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">markup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">new_state</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'menu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">filepath</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">custom_message</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">parse_mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'HTML'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/bot.html#MessageSender.send_message"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#bot.MessageSender.send_message" title="Link to this definition"></a></dt>
