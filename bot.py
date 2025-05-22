@@ -420,8 +420,9 @@ class UIBuilder:
 class MessageSender:
     """Class for handling message sending and editing logic"""
 
-    def __init__(self, network_retry):
+    def __init__(self, network_retry, admin_authenticator):
         self.network_retry = network_retry
+        self.admin_authenticator = admin_authenticator
 
     async def send_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag,
                            markup=None, new_overwrite=False, new_state="menu", filepath=None, custom_message=None,
@@ -549,6 +550,9 @@ class MessageSender:
         for user_id, data in user_data.items():
             # Convert user_id to integer if it's a string
             user_id_int = int(user_id)
+            if self.admin_authenticator.get_shutdown_status() and user_id not in {admin["id"] for admin in
+                                                                                  self.admin_authenticator.admin_ids}:
+                continue
             # Get the user's language code, default to English if not found
             lang_code = data.get("lang", BotConfig.DEFAULT_LANGUAGE)
             # If the language code is not in the message dictionary, use English
@@ -1150,7 +1154,7 @@ class MarzahnBot:
         )
 
         self.ui_builder = UIBuilder()
-        self.message_sender = MessageSender(self.network_retry)
+        self.message_sender = MessageSender(self.network_retry, self.admin_authenticator)
         self.command_handlers = CommandHandlers(
             self.admin_authenticator,
             self.message_sender,
