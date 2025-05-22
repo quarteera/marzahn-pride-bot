@@ -121,7 +121,7 @@ logger = logging.getLogger("Marzahn-Pride-Bot")
 class UserMetricsTracker:
     """Class for tracking user engagement metrics"""
 
-    def __init__(self, metrics_dir="/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/metrics"):
+    def __init__(self, metrics_dir="metrics"):
         self.metrics_dir = metrics_dir
         self.daily_metrics_file = os.path.join(metrics_dir, f"daily_metrics_{datetime.now().strftime('%Y-%m-%d')}.json")
         self.active_sessions = {}  # {user_id: {"start_time": timestamp, "actions": []}}
@@ -353,7 +353,7 @@ def config_logger():
     # Set the logger to the lowest level you want to capture (DEBUG)
     logger.setLevel(logging.DEBUG)
     # Base log directory
-    log_dir = "/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/logs"
+    log_dir = "logs"
 
     # Create directories if they don't exist
     os.makedirs(log_dir, exist_ok=True)

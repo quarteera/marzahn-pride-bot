@@ -55,7 +55,7 @@ This bot helps users stay informed about everything related to Marzahn Pride:
 
 5. Create necessary directories:
    ```bash
-   mkdir -p logs metrics pictures user_data
+   mkdir -p logs metrics pictures data
    ```
 
 6. Run the bot:

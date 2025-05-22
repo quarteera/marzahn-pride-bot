@@ -1,5 +1,5 @@
 """
-Marzahn Festival Bot - Refactored with Class Structure
+Marzahn Pride Bot
 """
 from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import (
@@ -25,7 +25,7 @@ import json
 import re
 
 # Load environment variables from secrets file
-load_dotenv(dotenv_path="./resources/secrets.env")
+load_dotenv()
 
 
 class AdminAuthenticator:
@@ -270,7 +270,7 @@ class BotConfig:
     BOT_TOKEN = os.getenv("BOT_TOKEN")
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
-    ADMIN_FILE_PATH = "./resources/admin_ids.json"
+    ADMIN_FILE_PATH = "data/admin_ids.json"
     ADMIN_IDS = []  # Will store full admin objects (dictionaries with id and name)
 
     DEFAULT_LANGUAGE = "en"
@@ -1194,7 +1194,7 @@ class MarzahnBot:
         try:
             logger.info("Starting bot")
             # Set up persistence to save user data between restarts
-            persistence = PicklePersistence(filepath="./user_data/bot_data.pkl")
+            persistence = PicklePersistence(filepath="data/user_data.pkl")
             app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).persistence(persistence).build()
 
             # Set up handlers
