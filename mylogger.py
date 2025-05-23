@@ -1,3 +1,16 @@
+"""
+Logging and metrics tracking module for the Marzahn Pride Bot.
+
+This module provides comprehensive logging functionality with multiple handlers,
+including file-based logging with rotation, console output, and remote HTTP logging.
+It also includes a metrics tracking system to monitor user engagement and bot usage.
+
+The module defines two main classes:
+- RemoteHTTPLogHandler: A logging handler that forwards logs to a remote HTTP endpoint
+- UserMetricsTracker: A class for tracking various user engagement metrics
+
+Additionally, it provides a config_logger function to set up the logging system.
+"""
 import atexit
 import gzip
 import logging

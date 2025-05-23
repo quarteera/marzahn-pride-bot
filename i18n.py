@@ -1,3 +1,17 @@
+"""
+Internationalization module for the Marzahn Pride Bot.
+
+This module contains dictionaries with translated messages and button labels
+for all supported languages (English, German, Russian, and Ukrainian).
+
+The module defines two main dictionaries:
+- messages: Contains all text messages used in the bot
+- buttons: Contains all button labels used in the bot
+
+Each dictionary is structured with message keys as the top level,
+and language codes as the second level.
+"""
+
 messages = {
     "language_chosen": {
         "en": "Language is set to English ✅",
