@@ -68,7 +68,20 @@
            <div itemprop="articleBody">
              
   <h1>Source code for mylogger</h1><div class="highlight"><pre>
-<span></span><span class="kn">import</span><span class="w"> </span><span class="nn">atexit</span>
+<span></span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">Logging and metrics tracking module for the Marzahn Pride Bot.</span>
+
+<span class="sd">This module provides comprehensive logging functionality with multiple handlers,</span>
+<span class="sd">including file-based logging with rotation, console output, and remote HTTP logging.</span>
+<span class="sd">It also includes a metrics tracking system to monitor user engagement and bot usage.</span>
+
+<span class="sd">The module defines two main classes:</span>
+<span class="sd">- RemoteHTTPLogHandler: A logging handler that forwards logs to a remote HTTP endpoint</span>
+<span class="sd">- UserMetricsTracker: A class for tracking various user engagement metrics</span>
+
+<span class="sd">Additionally, it provides a config_logger function to set up the logging system.</span>
+<span class="sd">&quot;&quot;&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">atexit</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">gzip</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
@@ -202,7 +215,7 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">UserMetricsTracker</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Class for tracking user engagement metrics&quot;&quot;&quot;</span>
 
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metrics_dir</span><span class="o">=</span><span class="s2">&quot;/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/metrics&quot;</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metrics_dir</span><span class="o">=</span><span class="s2">&quot;metrics&quot;</span><span class="p">):</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">metrics_dir</span> <span class="o">=</span> <span class="n">metrics_dir</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">daily_metrics_file</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">metrics_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&quot;daily_metrics_</span><span class="si">{</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span><span class="o">.</span><span class="n">strftime</span><span class="p">(</span><span class="s1">&#39;%Y-%m-</span><span class="si">%d</span><span class="s1">&#39;</span><span class="p">)</span><span class="si">}</span><span class="s2">.json&quot;</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">active_sessions</span> <span class="o">=</span> <span class="p">{}</span>  <span class="c1"># {user_id: {&quot;start_time&quot;: timestamp, &quot;actions&quot;: []}}</span>
@@ -464,7 +477,7 @@
     <span class="c1"># Set the logger to the lowest level you want to capture (DEBUG)</span>
     <span class="n">logger</span><span class="o">.</span><span class="n">setLevel</span><span class="p">(</span><span class="n">logging</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">)</span>
     <span class="c1"># Base log directory</span>
-    <span class="n">log_dir</span> <span class="o">=</span> <span class="s2">&quot;/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/logs&quot;</span>
+    <span class="n">log_dir</span> <span class="o">=</span> <span class="s2">&quot;logs&quot;</span>
 
     <span class="c1"># Create directories if they don&#39;t exist</span>
     <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">log_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>

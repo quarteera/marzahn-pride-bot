@@ -6,5 +6,6 @@ marzahn-pride-bot
 
    add_frame
    bot
+   db
    i18n
    mylogger

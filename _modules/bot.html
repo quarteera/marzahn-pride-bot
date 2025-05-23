@@ -69,7 +69,7 @@
              
   <h1>Source code for bot</h1><div class="highlight"><pre>
 <span></span><span class="sd">&quot;&quot;&quot;</span>
-<span class="sd">Marzahn Festival Bot - Refactored with Class Structure</span>
+<span class="sd">Marzahn Pride Bot</span>
 <span class="sd">&quot;&quot;&quot;</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">telegram</span><span class="w"> </span><span class="kn">import</span> <span class="n">Update</span><span class="p">,</span> <span class="n">InlineKeyboardMarkup</span><span class="p">,</span> <span class="n">InlineKeyboardButton</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">telegram.ext</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -78,9 +78,9 @@
     <span class="n">MessageHandler</span><span class="p">,</span>
     <span class="n">ContextTypes</span><span class="p">,</span>
     <span class="n">filters</span><span class="p">,</span>
-    <span class="n">PicklePersistence</span><span class="p">,</span>
     <span class="n">CallbackQueryHandler</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">db</span><span class="w"> </span><span class="kn">import</span> <span class="n">SQLitePersistence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
@@ -95,7 +95,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 
 <span class="c1"># Load environment variables from secrets file</span>
-<span class="n">load_dotenv</span><span class="p">(</span><span class="n">dotenv_path</span><span class="o">=</span><span class="s2">&quot;./resources/secrets.env&quot;</span><span class="p">)</span>
+<span class="n">load_dotenv</span><span class="p">(</span><span class="n">dotenv_path</span><span class="o">=</span><span class="s2">&quot;.env&quot;</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="AdminAuthenticator">
@@ -363,6 +363,7 @@
 
 
 
+<span class="c1"># noinspection PyTypeChecker</span>
 <div class="viewcode-block" id="BotConfig">
 <a class="viewcode-back" href="../bot.html#bot.BotConfig">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">BotConfig</span><span class="p">:</span>
@@ -372,7 +373,7 @@
     <span class="n">BOT_TOKEN</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">&quot;BOT_TOKEN&quot;</span><span class="p">)</span>
     <span class="n">ADMIN_PASSWORD</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">getenv</span><span class="p">(</span><span class="s2">&quot;ADMIN_PASSWORD&quot;</span><span class="p">)</span>
 
-    <span class="n">ADMIN_FILE_PATH</span> <span class="o">=</span> <span class="s2">&quot;./resources/admin_ids.json&quot;</span>
+    <span class="n">ADMIN_FILE_PATH</span> <span class="o">=</span> <span class="s2">&quot;data/admin_ids.json&quot;</span>
     <span class="n">ADMIN_IDS</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># Will store full admin objects (dictionaries with id and name)</span>
 
     <span class="n">DEFAULT_LANGUAGE</span> <span class="o">=</span> <span class="s2">&quot;en&quot;</span>
@@ -727,6 +728,7 @@
 
 
 
+<span class="c1"># noinspection PyTypeChecker</span>
 <div class="viewcode-block" id="CommandHandlers">
 <a class="viewcode-back" href="../bot.html#bot.CommandHandlers">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">CommandHandlers</span><span class="p">:</span>
@@ -1170,6 +1172,55 @@
 <span class="sd">        Returns:</span>
 <span class="sd">            None</span>
 <span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">user_id</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">id</span>
+        <span class="n">username</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">effective_user</span><span class="o">.</span><span class="n">username</span>
+
+        <span class="c1"># Check if the user is admin</span>
+        <span class="k">if</span> <span class="n">user_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span><span class="n">admin</span><span class="p">[</span><span class="s2">&quot;id&quot;</span><span class="p">]</span> <span class="k">for</span> <span class="n">admin</span> <span class="ow">in</span> <span class="n">BotConfig</span><span class="o">.</span><span class="n">ADMIN_IDS</span><span class="p">}:</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_unexpected_message</span><span class="p">(</span><span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="c1"># Extract text from the message</span>
+        <span class="n">message_text</span> <span class="o">=</span> <span class="n">update</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+        <span class="c1"># Get command parts (split by whitespace, keeping the rest as one piece)</span>
+        <span class="n">parts</span> <span class="o">=</span> <span class="n">message_text</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">maxsplit</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+
+        <span class="c1"># Check if there&#39;s a message after the command</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) attempted to use /set_shutdown without providing a status&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="s2">&quot;Usage: /set_shutdown `status`&quot;</span><span class="p">,</span>
+                <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span><span class="p">)</span>
+            <span class="k">return</span>
+
+        <span class="n">status</span> <span class="o">=</span> <span class="n">parts</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+        <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;on&quot;</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) set shutdown mode to ON&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">set_shutdown_status</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="s2">&quot;Shutdown mode is now ON.&quot;</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">&quot;off&quot;</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) set shutdown mode to OFF&quot;</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">admin_authenticator</span><span class="o">.</span><span class="n">set_shutdown_status</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="s2">&quot;Shutdown mode is now OFF.&quot;</span><span class="p">,</span>
+            <span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Admin </span><span class="si">{</span><span class="n">user_id</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">) attempted to use /set_shutdown with invalid status&quot;</span><span class="p">)</span>
+            <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">message_sender</span><span class="o">.</span><span class="n">send_message</span><span class="p">(</span>
+                <span class="n">update</span><span class="p">,</span> <span class="n">context</span><span class="p">,</span> <span class="n">message_tag</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">markup</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">new_overwrite</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">new_state</span><span class="o">=</span><span class="s2">&quot;menu&quot;</span><span class="p">,</span> <span class="n">filepath</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                <span class="n">custom_message</span><span class="o">=</span><span class="s2">&quot;Usage: /set_shutdown `status`</span><span class="se">\n\n</span><span class="s2">Valid statuses: `on`, `off`&quot;</span><span class="p">,</span>
+                <span class="n">parse_mode</span><span class="o">=</span><span class="s2">&quot;Markdown&quot;</span><span class="p">)</span>
         <span class="k">return</span></div>
 
 
@@ -1332,6 +1383,7 @@
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;add_admin&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">add_admin</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;metrics&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">get_metrics_report</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;broadcast&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">broadcast</span><span class="p">))</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">CommandHandler</span><span class="p">(</span><span class="s2">&quot;set_shutdown&quot;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">set_shutdown</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">MessageHandler</span><span class="p">(</span><span class="n">filters</span><span class="o">.</span><span class="n">PHOTO</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">handle_photo</span><span class="p">))</span>
         <span class="n">app</span><span class="o">.</span><span class="n">add_handler</span><span class="p">(</span><span class="n">MessageHandler</span><span class="p">(</span><span class="n">filters</span><span class="o">.</span><span class="n">TEXT</span><span class="p">,</span>
                                        <span class="bp">self</span><span class="o">.</span><span class="n">command_handlers</span><span class="o">.</span><span class="n">handle_text_msg</span><span class="p">))</span>
@@ -1352,7 +1404,9 @@
         <span class="k">try</span><span class="p">:</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Starting bot&quot;</span><span class="p">)</span>
             <span class="c1"># Set up persistence to save user data between restarts</span>
-            <span class="n">persistence</span> <span class="o">=</span> <span class="n">PicklePersistence</span><span class="p">(</span><span class="n">filepath</span><span class="o">=</span><span class="s2">&quot;./user_data/bot_data.pkl&quot;</span><span class="p">)</span>
+            <span class="c1"># Ensure data directory exists</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="s2">&quot;data&quot;</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+            <span class="n">persistence</span> <span class="o">=</span> <span class="n">SQLitePersistence</span><span class="p">(</span><span class="n">database_path</span><span class="o">=</span><span class="s2">&quot;data/bot_data.sqlite&quot;</span><span class="p">)</span>
             <span class="n">app</span> <span class="o">=</span> <span class="n">ApplicationBuilder</span><span class="p">()</span><span class="o">.</span><span class="n">token</span><span class="p">(</span><span class="n">BotConfig</span><span class="o">.</span><span class="n">BOT_TOKEN</span><span class="p">)</span><span class="o">.</span><span class="n">persistence</span><span class="p">(</span><span class="n">persistence</span><span class="p">)</span><span class="o">.</span><span class="n">build</span><span class="p">()</span>
 
             <span class="c1"># Set up handlers</span>

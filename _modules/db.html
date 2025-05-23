@@ -1,0 +1,401 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>db &mdash; Marzahn Pride Telegram Bot 1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=e59714d7" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=f2a433a1"></script>
+      <script src="../_static/doctools.js?v=9bcbadda"></script>
+      <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            Marzahn Pride Telegram Bot
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../modules.html">marzahn-pride-bot</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">Marzahn Pride Telegram Bot</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">Module code</a></li>
+      <li class="breadcrumb-item active">db</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for db</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python</span>
+<span class="sd">&quot;&quot;&quot;This module contains the SQLitePersistence class for the Telegram bot.&quot;&quot;&quot;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Union</span><span class="p">,</span> <span class="n">cast</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">telegram.ext</span><span class="w"> </span><span class="kn">import</span> <span class="n">BasePersistence</span><span class="p">,</span> <span class="n">PersistenceInput</span><span class="p">,</span> <span class="n">ContextTypes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">telegram.ext._utils.types</span><span class="w"> </span><span class="kn">import</span> <span class="n">BD</span><span class="p">,</span> <span class="n">CD</span><span class="p">,</span> <span class="n">UD</span><span class="p">,</span> <span class="n">CDCData</span><span class="p">,</span> <span class="n">ConversationDict</span><span class="p">,</span> <span class="n">ConversationKey</span>
+
+
+<div class="viewcode-block" id="SQLitePersistence">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SQLitePersistence</span><span class="p">(</span><span class="n">BasePersistence</span><span class="p">[</span><span class="n">UD</span><span class="p">,</span> <span class="n">CD</span><span class="p">,</span> <span class="n">BD</span><span class="p">]):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Using SQLite for making your bot persistent.</span>
+
+<span class="sd">    This is a simplified version that only stores user_data, as other data types</span>
+<span class="sd">    (chat_data, bot_data, callback_data, conversations) are not used in this bot.</span>
+
+<span class="sd">    Attention:</span>
+<span class="sd">        The interface provided by this class is intended to be accessed exclusively by</span>
+<span class="sd">        :class:`~telegram.ext.Application`. Calling any of the methods below manually might</span>
+<span class="sd">        interfere with the integration of persistence into :class:`~telegram.ext.Application`.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        database_path (:obj:`str` | :obj:`pathlib.Path`): The path to the SQLite database file.</span>
+<span class="sd">        store_data (:class:`~telegram.ext.PersistenceInput`, optional): Specifies which kinds of</span>
+<span class="sd">            data will be saved by this persistence instance. By default, all available kinds of</span>
+<span class="sd">            data will be saved.</span>
+<span class="sd">        context_types (:class:`telegram.ext.ContextTypes`, optional): Pass an instance</span>
+<span class="sd">            of :class:`telegram.ext.ContextTypes` to customize the types used in the</span>
+<span class="sd">            ``context`` interface. If not passed, the defaults documented in</span>
+<span class="sd">            :class:`telegram.ext.ContextTypes` will be used.</span>
+<span class="sd">        update_interval (:obj:`int` | :obj:`float`, optional): The</span>
+<span class="sd">            :class:`~telegram.ext.Application` will update</span>
+<span class="sd">            the persistence in regular intervals. This parameter specifies the time (in seconds) to</span>
+<span class="sd">            wait between two consecutive runs of updating the persistence. Defaults to 60 seconds.</span>
+
+<span class="sd">    Attributes:</span>
+<span class="sd">        database_path (:obj:`str` | :obj:`pathlib.Path`): The path to the SQLite database file.</span>
+<span class="sd">        store_data (:class:`~telegram.ext.PersistenceInput`): Specifies which kinds of data will</span>
+<span class="sd">            be saved by this persistence instance.</span>
+<span class="sd">        context_types (:class:`telegram.ext.ContextTypes`): Container for the types used</span>
+<span class="sd">            in the ``context`` interface.</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+
+    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="s2">&quot;database_path&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;context_types&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;_conn&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">database_path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span>
+        <span class="n">store_data</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">PersistenceInput</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">context_types</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ContextTypes</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">UD</span><span class="p">,</span> <span class="n">CD</span><span class="p">,</span> <span class="n">BD</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">update_interval</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">60</span><span class="p">,</span>
+    <span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">store_data</span><span class="o">=</span><span class="n">store_data</span><span class="p">,</span> <span class="n">update_interval</span><span class="o">=</span><span class="n">update_interval</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">database_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">database_path</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">context_types</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span>
+            <span class="n">ContextTypes</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="n">UD</span><span class="p">,</span> <span class="n">CD</span><span class="p">,</span> <span class="n">BD</span><span class="p">],</span> <span class="n">context_types</span> <span class="ow">or</span> <span class="n">ContextTypes</span><span class="p">()</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_setup_database</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_setup_database</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Set up the necessary tables in the database.&quot;&quot;&quot;</span>
+        <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_conn</span><span class="p">()</span>
+        <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+        <span class="c1"># Create only the user_data table as it&#39;s the only one used</span>
+        <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">            </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">            CREATE TABLE IF NOT EXISTS user_data (</span>
+<span class="sd">                user_id INTEGER PRIMARY KEY,</span>
+<span class="sd">                data TEXT NOT NULL</span>
+<span class="sd">            )</span>
+<span class="sd">            &quot;&quot;&quot;</span>
+        <span class="p">)</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_get_conn</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">Connection</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Get a database connection, creating one if it doesn&#39;t exist.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">database_path</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span>
+
+<div class="viewcode-block" id="SQLitePersistence.get_user_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.get_user_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_user_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">UD</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Returns the user_data from the database if it exists or an empty dict.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Dict[:obj:`int`, :obj:`dict`]: The restored user data.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_conn</span><span class="p">()</span>
+        <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+        <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;SELECT user_id, data FROM user_data&quot;</span><span class="p">)</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">user_id</span><span class="p">,</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">cursor</span><span class="o">.</span><span class="n">fetchall</span><span class="p">():</span>
+            <span class="n">result</span><span class="p">[</span><span class="n">user_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">result</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.get_chat_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.get_chat_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_chat_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">CD</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Returns an empty dict as chat_data is not used.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Dict[:obj:`int`, :obj:`dict`]: Empty dict.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">{}</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.get_bot_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.get_bot_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_bot_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">BD</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Returns an empty dict as bot_data is not used.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            :obj:`dict`: Empty bot data.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">context_types</span><span class="o">.</span><span class="n">bot_data</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.get_callback_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.get_callback_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_callback_data</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">CDCData</span><span class="p">]:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Returns None as callback_data is not used.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Optional[CDCData]: None.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="kc">None</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.get_conversations">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.get_conversations">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_conversations</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ConversationDict</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Returns an empty dict as conversations are not used.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            name (:obj:`str`): The handler&#39;s name.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            :obj:`dict`: Empty dict.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">return</span> <span class="p">{}</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.update_user_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.update_user_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">update_user_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">UD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Will update the user_data in the database.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            user_id (:obj:`int`): The user the data might have been changed for.</span>
+<span class="sd">            data (:obj:`dict`): The :attr:`telegram.ext.Application.user_data` ``[user_id]``.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_conn</span><span class="p">()</span>
+        <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+
+        <span class="c1"># Convert data to JSON string</span>
+        <span class="n">data_str</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+
+        <span class="c1"># Use INSERT OR REPLACE to handle both insert and update cases</span>
+        <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="w">            </span><span class="sd">&quot;&quot;&quot;</span>
+<span class="sd">            INSERT OR REPLACE INTO user_data (user_id, data)</span>
+<span class="sd">            VALUES (?, ?)</span>
+<span class="sd">            &quot;&quot;&quot;</span><span class="p">,</span>
+            <span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">data_str</span><span class="p">)</span>
+        <span class="p">)</span>
+
+        <span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.update_chat_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.update_chat_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">update_chat_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chat_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">CD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;No-op as chat_data is not used.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            chat_id (:obj:`int`): The chat the data might have been changed for.</span>
+<span class="sd">            data (:obj:`dict`): The :attr:`telegram.ext.Application.chat_data` ``[chat_id]``.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.update_bot_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.update_bot_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">update_bot_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">BD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;No-op as bot_data is not used.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            data (:obj:`dict`): The :attr:`telegram.ext.Application.bot_data`.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.update_callback_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.update_callback_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">update_callback_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">CDCData</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;No-op as callback_data is not used.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            data (CDCData): The relevant data to restore :class:`telegram.ext.CallbackDataCache`.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.update_conversation">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.update_conversation">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">update_conversation</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">ConversationKey</span><span class="p">,</span> <span class="n">new_state</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">object</span><span class="p">]</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;No-op as conversations are not used.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            name (:obj:`str`): The handler&#39;s name.</span>
+<span class="sd">            key (:obj:`tuple`): The key the state is changed for.</span>
+<span class="sd">            new_state (:class:`object`): The new state for the given key.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.drop_chat_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.drop_chat_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">drop_chat_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chat_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;No-op as chat_data is not used.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            chat_id (:obj:`int`): The chat id to delete from the persistence.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.drop_user_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.drop_user_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">drop_user_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Will delete the specified user_data from the database.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            user_id (:obj:`int`): The user id to delete from the persistence.</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="n">conn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_conn</span><span class="p">()</span>
+        <span class="n">cursor</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+        <span class="n">cursor</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;DELETE FROM user_data WHERE user_id = ?&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">user_id</span><span class="p">,))</span>
+        <span class="n">conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.refresh_user_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.refresh_user_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">refresh_user_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">user_data</span><span class="p">:</span> <span class="n">UD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Does nothing.</span>
+
+<span class="sd">        .. seealso:: :meth:`telegram.ext.BasePersistence.refresh_user_data`</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.refresh_chat_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.refresh_chat_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">refresh_chat_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">chat_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">chat_data</span><span class="p">:</span> <span class="n">CD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Does nothing.</span>
+
+<span class="sd">        .. seealso:: :meth:`telegram.ext.BasePersistence.refresh_chat_data`</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.refresh_bot_data">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.refresh_bot_data">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">refresh_bot_data</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bot_data</span><span class="p">:</span> <span class="n">BD</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Does nothing.</span>
+
+<span class="sd">        .. seealso:: :meth:`telegram.ext.BasePersistence.refresh_bot_data`</span>
+<span class="sd">        &quot;&quot;&quot;</span>
+        <span class="k">pass</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.flush">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.flush">[docs]</a>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">flush</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Will commit any pending database transactions.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="SQLitePersistence.close">
+<a class="viewcode-back" href="../db.html#db.SQLitePersistence.close">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">&quot;&quot;&quot;Close the database connection.&quot;&quot;&quot;</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_conn</span> <span class="o">=</span> <span class="kc">None</span></div>
+</div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Oleg Kelner.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

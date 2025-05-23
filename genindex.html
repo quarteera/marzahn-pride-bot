@@ -75,6 +75,7 @@
  | <a href="#C"><strong>C</strong></a>
  | <a href="#D"><strong>D</strong></a>
  | <a href="#E"><strong>E</strong></a>
+ | <a href="#F"><strong>F</strong></a>
  | <a href="#G"><strong>G</strong></a>
  | <a href="#I"><strong>I</strong></a>
  | <a href="#L"><strong>L</strong></a>
@@ -151,13 +152,17 @@
 </li>
       <li><a href="bot.html#bot.AdminAuthenticator.check_shutdown">check_shutdown() (bot.AdminAuthenticator method)</a>
 </li>
+      <li><a href="add_frame.html#add_frame.clear_frame_cache">clear_frame_cache() (in module add_frame)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="add_frame.html#add_frame.clear_frame_cache">clear_frame_cache() (in module add_frame)</a>
+      <li><a href="db.html#db.SQLitePersistence.close">close() (db.SQLitePersistence method)</a>
 </li>
       <li><a href="bot.html#bot.CommandHandlers">CommandHandlers (class in bot)</a>
 </li>
       <li><a href="mylogger.html#mylogger.config_logger">config_logger() (in module mylogger)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.context_types">context_types (db.SQLitePersistence attribute)</a>, <a href="db.html#id0">[1]</a>
 </li>
   </ul></td>
 </tr></table>
@@ -165,7 +170,22 @@
 <h2 id="D">D</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="db.html#db.SQLitePersistence.database_path">database_path (db.SQLitePersistence attribute)</a>, <a href="db.html#id1">[1]</a>
+</li>
+      <li>
+    db
+
+      <ul>
+        <li><a href="db.html#module-db">module</a>
+</li>
+      </ul></li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="bot.html#bot.BotConfig.DEFAULT_LANGUAGE">DEFAULT_LANGUAGE (bot.BotConfig attribute)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.drop_chat_data">drop_chat_data() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.drop_user_data">drop_user_data() (db.SQLitePersistence method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -182,18 +202,36 @@
   </ul></td>
 </tr></table>
 
+<h2 id="F">F</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="db.html#db.SQLitePersistence.flush">flush() (db.SQLitePersistence method)</a>
+</li>
+  </ul></td>
+</tr></table>
+
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="mylogger.html#mylogger.UserMetricsTracker.generate_daily_report">generate_daily_report() (mylogger.UserMetricsTracker method)</a>
 </li>
-      <li><a href="bot.html#bot.BotConfig.get_lang_code">get_lang_code() (bot.BotConfig class method)</a>
+      <li><a href="db.html#db.SQLitePersistence.get_bot_data">get_bot_data() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.get_callback_data">get_callback_data() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.get_chat_data">get_chat_data() (db.SQLitePersistence method)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="db.html#db.SQLitePersistence.get_conversations">get_conversations() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="bot.html#bot.BotConfig.get_lang_code">get_lang_code() (bot.BotConfig class method)</a>
+</li>
       <li><a href="bot.html#bot.CommandHandlers.get_metrics_report">get_metrics_report() (bot.CommandHandlers method)</a>
 </li>
       <li><a href="bot.html#bot.AdminAuthenticator.get_shutdown_status">get_shutdown_status() (bot.AdminAuthenticator method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.get_user_data">get_user_data() (db.SQLitePersistence method)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -254,6 +292,8 @@
 </li>
         <li><a href="bot.html#module-bot">bot</a>
 </li>
+        <li><a href="db.html#module-db">db</a>
+</li>
         <li><a href="i18n.html#module-i18n">i18n</a>
 </li>
         <li><a href="mylogger.html#module-mylogger">mylogger</a>
@@ -284,10 +324,16 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="bot.html#bot.RateLimiter">RateLimiter (class in bot)</a>
 </li>
-      <li><a href="mylogger.html#mylogger.RemoteHTTPLogHandler">RemoteHTTPLogHandler (class in mylogger)</a>
+      <li><a href="db.html#db.SQLitePersistence.refresh_bot_data">refresh_bot_data() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.refresh_chat_data">refresh_chat_data() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.refresh_user_data">refresh_user_data() (db.SQLitePersistence method)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="mylogger.html#mylogger.RemoteHTTPLogHandler">RemoteHTTPLogHandler (class in mylogger)</a>
+</li>
       <li><a href="bot.html#bot.BotConfig.remove_admin">remove_admin() (bot.BotConfig class method)</a>
 </li>
       <li><a href="bot.html#bot.NetworkRetry.retry_on_exception">retry_on_exception() (bot.NetworkRetry static method)</a>
@@ -308,15 +354,19 @@
 </li>
       <li><a href="bot.html#bot.CommandHandlers.set_shutdown">set_shutdown() (bot.CommandHandlers method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="bot.html#bot.AdminAuthenticator.set_shutdown_status">set_shutdown_status() (bot.AdminAuthenticator method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="bot.html#bot.MarzahnBot.setup_handlers">setup_handlers() (bot.MarzahnBot method)</a>
 </li>
       <li><a href="bot.html#bot.AdminAuthenticator.show_shutdown">show_shutdown() (bot.AdminAuthenticator static method)</a>
 </li>
+      <li><a href="db.html#db.SQLitePersistence">SQLitePersistence (class in db)</a>
+</li>
       <li><a href="mylogger.html#mylogger.UserMetricsTracker.start_session">start_session() (mylogger.UserMetricsTracker method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.store_data">store_data (db.SQLitePersistence attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -326,9 +376,19 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="bot.html#bot.UIBuilder">UIBuilder (class in bot)</a>
 </li>
+      <li><a href="add_frame.html#add_frame.UnsupportedImageError">UnsupportedImageError</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.update_bot_data">update_bot_data() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.update_callback_data">update_callback_data() (db.SQLitePersistence method)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="add_frame.html#add_frame.UnsupportedImageError">UnsupportedImageError</a>
+      <li><a href="db.html#db.SQLitePersistence.update_chat_data">update_chat_data() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.update_conversation">update_conversation() (db.SQLitePersistence method)</a>
+</li>
+      <li><a href="db.html#db.SQLitePersistence.update_user_data">update_user_data() (db.SQLitePersistence method)</a>
 </li>
       <li><a href="mylogger.html#mylogger.UserMetricsTracker">UserMetricsTracker (class in mylogger)</a>
 </li>

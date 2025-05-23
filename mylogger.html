@@ -45,7 +45,7 @@
 <li class="toctree-l1 current"><a class="reference internal" href="modules.html">marzahn-pride-bot</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="add_frame.html">add_frame module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="bot.html">bot module</a></li>
-<li class="toctree-l2"><a class="reference internal" href="broadcast_msg.html">broadcast_msg module</a></li>
+<li class="toctree-l2"><a class="reference internal" href="db.html">db module</a></li>
 <li class="toctree-l2"><a class="reference internal" href="i18n.html">i18n module</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">mylogger module</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#mylogger.RemoteHTTPLogHandler"><code class="docutils literal notranslate"><span class="pre">RemoteHTTPLogHandler</span></code></a><ul>
@@ -99,6 +99,14 @@
              
   <section id="module-mylogger">
 <span id="mylogger-module"></span><h1>mylogger module<a class="headerlink" href="#module-mylogger" title="Link to this heading"></a></h1>
+<p>Logging and metrics tracking module for the Marzahn Pride Bot.</p>
+<p>This module provides comprehensive logging functionality with multiple handlers,
+including file-based logging with rotation, console output, and remote HTTP logging.
+It also includes a metrics tracking system to monitor user engagement and bot usage.</p>
+<p>The module defines two main classes:
+- RemoteHTTPLogHandler: A logging handler that forwards logs to a remote HTTP endpoint
+- UserMetricsTracker: A class for tracking various user engagement metrics</p>
+<p>Additionally, it provides a config_logger function to set up the logging system.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="mylogger.RemoteHTTPLogHandler">
 <em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mylogger.</span></span><span class="sig-name descname"><span class="pre">RemoteHTTPLogHandler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">endpoint_url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">token</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/mylogger.html#RemoteHTTPLogHandler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.RemoteHTTPLogHandler" title="Link to this definition"></a></dt>
@@ -133,7 +141,7 @@ raises a NotImplementedError.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="mylogger.UserMetricsTracker">
-<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mylogger.</span></span><span class="sig-name descname"><span class="pre">UserMetricsTracker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">metrics_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/home/eggcitedraccoon/Documents/Quarteera/marzahn-pride-bot/metrics'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/mylogger.html#UserMetricsTracker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker" title="Link to this definition"></a></dt>
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">mylogger.</span></span><span class="sig-name descname"><span class="pre">UserMetricsTracker</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">metrics_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'metrics'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/mylogger.html#UserMetricsTracker"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#mylogger.UserMetricsTracker" title="Link to this definition"></a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Class for tracking user engagement metrics</p>
 <dl class="py method">
