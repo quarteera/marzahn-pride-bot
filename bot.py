@@ -1046,7 +1046,7 @@ class CommandHandlers:
             await self.message_sender.send_message(
                 update, context, message_tag=None,
                 markup=None, new_overwrite=False, new_state="menu", filepath=None,
-                custom_message="Usage: /set_shutdown `status`",
+                custom_message="Usage: /set\\_shutdown `status`",
                 parse_mode="Markdown")
             return
 
@@ -1073,7 +1073,7 @@ class CommandHandlers:
             await self.message_sender.send_message(
                 update, context, message_tag=None,
                 markup=None, new_overwrite=False, new_state="menu", filepath=None,
-                custom_message="Usage: /set_shutdown `status`\n\nValid statuses: `on`, `off`",
+                custom_message="Usage: /set\\_shutdown `status`\n\nValid statuses: `on`, `off`",
                 parse_mode="Markdown")
         return
 
@@ -1114,7 +1114,7 @@ class CommandHandlers:
             await self.message_sender.send_message(
                 update, context, message_tag=None,
                 markup=None, new_overwrite=False, new_state="menu", filepath=None,
-                custom_message="Usage: /broadcast `message_text`\nPlease provide a message to broadcast to all users.",
+                custom_message="Usage: /broadcast `message\\_text`\nPlease provide a message to broadcast to all users.",
                 parse_mode="Markdown")
             return
 
@@ -1123,7 +1123,7 @@ class CommandHandlers:
 
         if not broadcast_message:
             await self.message_sender.send_message(
-                update, context, message_tag="shutdown",
+                update, context, message_tag=None,
                 markup=None, new_overwrite=False, new_state="menu", filepath=None,
                 custom_message="Please provide a non-empty message to broadcast.", parse_mode="Markdown"
             )
