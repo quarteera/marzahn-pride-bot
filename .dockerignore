@@ -4,6 +4,7 @@
 # But keep only what's needed
 !add_frame.py
 !bot.py
+!db.py
 !i18n.py
 !mylogger.py
 !requirements.txt
