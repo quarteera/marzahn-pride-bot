@@ -8,9 +8,9 @@ from telegram.ext import (
     MessageHandler,
     ContextTypes,
     filters,
-    PicklePersistence,
     CallbackQueryHandler
 )
+from db import SQLitePersistence
 from dotenv import load_dotenv
 import os
 import asyncio
@@ -263,6 +263,7 @@ class NetworkRetry:
         return None
 
 
+# noinspection PyTypeChecker
 class BotConfig:
     """Class for storing bot configuration"""
     # Load from environment variables
@@ -591,6 +592,7 @@ class MessageSender:
         return success_count, failure_count
 
 
+# noinspection PyTypeChecker
 class CommandHandlers:
     """Class for handling bot commands and callbacks"""
 
@@ -1244,7 +1246,9 @@ class MarzahnBot:
         try:
             logger.info("Starting bot")
             # Set up persistence to save user data between restarts
-            persistence = PicklePersistence(filepath="data/user_data.pkl")
+            # Ensure data directory exists
+            os.makedirs("data", exist_ok=True)
+            persistence = SQLitePersistence(database_path="data/bot_data.sqlite")
             app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).persistence(persistence).build()
 
             # Set up handlers

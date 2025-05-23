@@ -101,6 +101,7 @@ This bot helps users stay informed about everything related to Marzahn Pride:
 
 - `bot.py` - Main bot file with command handlers
 - `add_frame.py` - Functions for adding frames to photos
+- `db.py` - SQLite persistence implementation for storing user data
 - `i18n.py` - Internationalization data
 - `mylogger.py` - Logging and metrics tracking
 - `translation_extractor.py` - Utility for extracting translations
@@ -108,7 +109,21 @@ This bot helps users stay informed about everything related to Marzahn Pride:
 - `logs/` - Log files
 - `metrics/` - Metrics data
 - `pictures/` - Temporary storage for user photos
+- `data/` - Database and configuration files
 - `docs/` - Sphinx documentation
+
+## Database and Persistence
+
+The bot uses SQLite for persistence, storing user data between restarts. The database implementation has been optimized to only store user data, as other data types (chat data, bot data, callback data, conversations) are not used in this bot.
+
+### Database Structure
+
+The database contains a single table:
+
+- `user_data`: Stores user preferences and state
+  - `user_id` (INTEGER): Primary key, the Telegram user ID
+  - `data` (TEXT): JSON-encoded user data including language preference, state, etc.
+
 
 ## Documentation
 
