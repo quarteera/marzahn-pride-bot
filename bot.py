@@ -1024,6 +1024,55 @@ class CommandHandlers:
         Returns:
             None
         """
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
+        # Check if the user is admin
+        if user_id not in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
+            await self._unexpected_message(update, context)
+            return
+
+        # Extract text from the message
+        message_text = update.message.text.strip()
+
+        # Get command parts (split by whitespace, keeping the rest as one piece)
+        parts = message_text.split(maxsplit=1)
+
+        # Check if there's a message after the command
+        if len(parts) < 2:
+            logger.warning(f"Admin {user_id} ({username}) attempted to use /set_shutdown without providing a status")
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="Usage: /set_shutdown `status`",
+                parse_mode="Markdown")
+            return
+
+        status = parts[1].strip()
+
+        if status == "on":
+            logger.info(f"Admin {user_id} ({username}) set shutdown mode to ON")
+            self.admin_authenticator.set_shutdown_status(True)
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="Shutdown mode is now ON.",
+            )
+        elif status == "off":
+            logger.info(f"Admin {user_id} ({username}) set shutdown mode to OFF")
+            self.admin_authenticator.set_shutdown_status(False)
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="Shutdown mode is now OFF.",
+            )
+        else:
+            logger.warning(f"Admin {user_id} ({username}) attempted to use /set_shutdown with invalid status")
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="Usage: /set_shutdown `status`\n\nValid statuses: `on`, `off`",
+                parse_mode="Markdown")
         return
 
     # Parse language-tagged blocks into a dictionary
@@ -1177,6 +1226,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
         app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
         app.add_handler(CommandHandler("broadcast", self.command_handlers.broadcast))
+        app.add_handler(CommandHandler("set_shutdown", self.command_handlers.set_shutdown))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         app.add_handler(MessageHandler(filters.TEXT,
                                        self.command_handlers.handle_text_msg))
