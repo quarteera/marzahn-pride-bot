@@ -427,6 +427,7 @@ class MessageSender:
     def __init__(self, network_retry, admin_authenticator):
         self.network_retry = network_retry
         self.admin_authenticator = admin_authenticator
+        self.photo_cache = {}  # Cache for photo files to avoid re-uploading the same file
 
     async def send_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag,
                            markup=None, new_overwrite=False, new_state="menu", filepath=None, custom_message=None,
@@ -497,10 +498,18 @@ class MessageSender:
                         f"Failed to send {message_tag}: both update.callback_query and update.message are None")
                     return
             else:
+                # Check if the photo is already cached
+                if filepath in self.photo_cache:
+                    logger.debug(f"Photo {filepath} already cached")
+                    photo_id = self.photo_cache[filepath]
+                else:
+                    logger.debug(f"Photo {filepath} hasn't been cached. Uploading from the disk")
+                    photo_id = filepath
+
                 if update.callback_query:
                     msg = await self.network_retry.retry_on_exception(
                         update.callback_query.message.reply_photo,
-                        photo=filepath,
+                        photo=photo_id,
                         caption=message_text,
                         parse_mode=parse_mode,
                         reply_markup=markup
@@ -508,7 +517,7 @@ class MessageSender:
                 elif update.message:
                     msg = await self.network_retry.retry_on_exception(
                         update.message.reply_photo,
-                        photo=filepath,
+                        photo=photo_id,
                         caption=message_text,
                         parse_mode=parse_mode,
                         reply_markup=markup
@@ -517,6 +526,9 @@ class MessageSender:
                     logger.warning(
                         f"Failed to send {message_tag}: both update.callback_query and update.message are None")
                     return
+                if filepath not in self.photo_cache:
+                    logger.debug(f"Caching photo {filepath}")
+                    self.photo_cache[filepath] = msg.photo[-1].file_id
 
             # Track message ID for button management
             context.user_data["last_msg_id"] = msg.message_id
@@ -742,7 +754,7 @@ class CommandHandlers:
             update, context, "festival",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
-            filepath="./resources/maps/festival_map.png"
+            filepath=f"./resources/maps/festival_map_{lang_code}.png"
         )
 
     async def _send_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
