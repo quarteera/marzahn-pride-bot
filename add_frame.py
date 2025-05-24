@@ -80,12 +80,12 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
 
         logger.debug(f"Loading frame from disk for language '{lang_code}' with size {img.width}x{img.height}")
         frame = Image.open(frame_path).convert("RGBA")
-        frame = frame.resize(img.size)  # Resize frame to match image
 
         # Store in cache
         FRAME_CACHE[frame_key] = frame
         logger.debug(f"Added frame to cache for key '{frame_key}'. Cache now has {len(FRAME_CACHE)} frames.")
 
+    frame = frame.resize(img.size)  # Resize frame to match image
     # Composite the frame on top of the image
     combined = Image.alpha_composite(img, frame)
 
