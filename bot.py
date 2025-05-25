@@ -765,11 +765,12 @@ class CommandHandlers:
     async def _send_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show help information with the map"""
         lang_code = BotConfig.get_lang_code(update, context)
+        filepath = None #f"./resources/maps/help_map_{lang_code}.png"
         await self.message_sender.send_message(
             update, context, "help",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
-            filepath="./resources/maps/help_map.png"
+            filepath=filepath
         )
 
     async def _frame(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
