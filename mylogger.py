@@ -176,7 +176,6 @@ class UserMetricsTracker:
         """Save current metrics to file"""
         try:
             # Close any active sessions
-            #current_time = datetime.now().timestamp()
             for user_id, session in list(self.active_sessions.items()):
                 self.end_session(user_id)
 
@@ -233,7 +232,7 @@ class UserMetricsTracker:
             # Only count if session was reasonably long (more than 5 seconds)
             if duration > 5:
                 self.session_durations.append(duration)
-                logger.info(
+                logger.debug(
                     f"Session ended for user {user_id} ({session['username']}). Duration: {duration:.2f}s with {len(session['actions'])} actions")
 
             del self.active_sessions[user_id]

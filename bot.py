@@ -34,7 +34,6 @@ class AdminAuthenticator:
     def __init__(self, bot_config):
         self.bot_config = bot_config
         self.admin_ids = self.bot_config.ADMIN_IDS
-        self.enable_shutdown = True
 
     @staticmethod
     async def show_shutdown(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -54,19 +53,13 @@ class AdminAuthenticator:
         @wraps(handler_func)
         async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
             user_id = update.effective_user.id
-            if self.enable_shutdown and user_id not in {admin["id"] for admin in self.admin_ids}:
+            if self.bot_config.get_shutdown_status() and user_id not in {admin["id"] for admin in self.admin_ids}:
                 await self.show_shutdown(update, context)
                 return None  # Don't call the actual function
             else:
                 return await handler_func(update, context, *args, **kwargs)
 
         return wrapper
-
-    def get_shutdown_status(self):
-        return self.enable_shutdown
-
-    def set_shutdown_status(self, status):
-        self.enable_shutdown = status
 
 
 class RateLimiter:
@@ -271,43 +264,44 @@ class BotConfig:
     BOT_TOKEN = os.getenv("BOT_TOKEN")
     ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 
-    ADMIN_FILE_PATH = "data/admin_ids.json"
+    CONFIG_FILE_PATH = "data/config.json"
     ADMIN_IDS = []  # Will store full admin objects (dictionaries with id and name)
-
+    ENABLE_SHUTDOWN = True
     DEFAULT_LANGUAGE = "en"
 
     def __init__(self):
-        self._load_admins()
+        self._load_config()
 
     @classmethod
-    def _load_admins(cls):
+    def _load_config(cls):
         """Load admin IDs and names from the JSON file"""
         try:
             # Ensure the directory exists
-            os.makedirs(os.path.dirname(cls.ADMIN_FILE_PATH), exist_ok=True)
+            os.makedirs(os.path.dirname(cls.CONFIG_FILE_PATH), exist_ok=True)
 
-            if os.path.exists(cls.ADMIN_FILE_PATH):
-                with open(cls.ADMIN_FILE_PATH, 'r') as f:
+            if os.path.exists(cls.CONFIG_FILE_PATH):
+                with open(cls.CONFIG_FILE_PATH, 'r') as f:
                     data = json.load(f)
                     cls.ADMIN_IDS = data.get("admins", [])
-                    logger.info(f"Loaded {len(cls.ADMIN_IDS)} admins from file")
+                    cls.ENABLE_SHUTDOWN = data.get("shutdown", True)
+                    logger.info(f"Loaded {len(cls.ADMIN_IDS)} admins from file, shutdown status: {cls.ENABLE_SHUTDOWN}")
             else:
-                # Create an empty admin file if it doesn't exist
-                logger.info("Admin file not found, creating empty file")
-                cls.save_admins()
+                # Create an empty config file if it doesn't exist
+                logger.info("Config file not found, creating empty file")
+                cls.save_config()
         except Exception as e:
             logger.error(f"Error loading admin IDs: {e}")
 
     @classmethod
-    def save_admins(cls):
+    def save_config(cls):
         """Save current admin list to JSON file"""
         try:
             # Ensure the directory exists
-            os.makedirs(os.path.dirname(cls.ADMIN_FILE_PATH), exist_ok=True)
+            os.makedirs(os.path.dirname(cls.CONFIG_FILE_PATH), exist_ok=True)
 
-            with open(cls.ADMIN_FILE_PATH, 'w') as f:
-                json.dump({"admins": cls.ADMIN_IDS}, f, indent=2)
-            logger.info(f"Saved {len(cls.ADMIN_IDS)} admins to file")
+            with open(cls.CONFIG_FILE_PATH, 'w') as f:
+                json.dump({"admins": cls.ADMIN_IDS, "shutdown": cls.ENABLE_SHUTDOWN}, f, indent=2)
+            logger.info(f"Saved {len(cls.ADMIN_IDS)} admins to file, shutdown status: {cls.ENABLE_SHUTDOWN}")
         except Exception as e:
             logger.error(f"Error saving admin IDs: {e}")
 
@@ -325,13 +319,13 @@ class BotConfig:
                 if admin["id"] == admin_id:
                     # Update the name if admin already exists
                     admin["name"] = admin_name
-                    cls.save_admins()
+                    cls.save_config()
                     logger.info(f"Updated admin {admin_id} with name '{admin_name}'")
                     return True
 
             # Add a new admin
             cls.ADMIN_IDS.append({"id": admin_id, "name": admin_name})
-            cls.save_admins()
+            cls.save_config()
             logger.info(f"User {admin_id} added as admin with name '{admin_name}'")
             return True
         except ValueError:
@@ -350,7 +344,7 @@ class BotConfig:
             for i, admin in enumerate(cls.ADMIN_IDS):
                 if admin["id"] == admin_id:
                     removed = cls.ADMIN_IDS.pop(i)
-                    cls.save_admins()
+                    cls.save_config()
                     logger.info(f"Removed admin {admin_id} ({removed['name']})")
                     return True
             logger.warning(f"Admin {admin_id} not found")
@@ -371,6 +365,16 @@ class BotConfig:
             return update.effective_user.language_code
         else:
             return cls.DEFAULT_LANGUAGE
+
+
+    @classmethod
+    def get_shutdown_status(cls):
+        return cls.ENABLE_SHUTDOWN
+
+    @classmethod
+    def set_shutdown_status(cls, status):
+        cls.ENABLE_SHUTDOWN = status
+        cls.save_config()
 
 
 class UIBuilder:
@@ -424,9 +428,10 @@ class UIBuilder:
 class MessageSender:
     """Class for handling message sending and editing logic"""
 
-    def __init__(self, network_retry, admin_authenticator):
+    def __init__(self, network_retry, admin_authenticator, bot_config):
         self.network_retry = network_retry
         self.admin_authenticator = admin_authenticator
+        self.bot_config = bot_config
         self.photo_cache = {}  # Cache for photo files to avoid re-uploading the same file
 
     async def send_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE, message_tag,
@@ -566,8 +571,8 @@ class MessageSender:
         for user_id, data in user_data.items():
             # Convert user_id to integer if it's a string
             user_id_int = int(user_id)
-            if self.admin_authenticator.get_shutdown_status() and user_id not in {admin["id"] for admin in
-                                                                                  self.admin_authenticator.admin_ids}:
+            if self.bot_config.get_shutdown_status() and user_id not in {admin["id"] for admin in
+                                                                         self.admin_authenticator.admin_ids}:
                 continue
             # Get the user's language code, default to English if not found
             lang_code = data.get("lang", BotConfig.DEFAULT_LANGUAGE)
@@ -608,7 +613,7 @@ class MessageSender:
 class CommandHandlers:
     """Class for handling bot commands and callbacks"""
 
-    def __init__(self, admin_authenticator, message_sender, ui_builder, rate_limiter):
+    def __init__(self, admin_authenticator, message_sender, ui_builder, rate_limiter, bot_config):
         """
         Initialize the command handlers with required dependencies.
 
@@ -625,7 +630,7 @@ class CommandHandlers:
         self.message_sender = message_sender
         self.ui_builder = ui_builder
         self.rate_limiter = rate_limiter
-
+        self.bot_config = bot_config
         # Apply admin check decorator to all command handlers
         # Note: The rate limiter is applied after the admin check
         self.start = self.admin_authenticator.check_shutdown(
@@ -1013,8 +1018,8 @@ class CommandHandlers:
     async def _unexpected_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle unexpected messages"""
         user_id = update.effective_user.id
-        if self.admin_authenticator.get_shutdown_status() and user_id not in {admin["id"] for admin in
-                                                                              BotConfig.ADMIN_IDS}:
+        if self.bot_config.get_shutdown_status() and user_id not in {admin["id"] for admin in
+                                                                     BotConfig.ADMIN_IDS}:
             await self.admin_authenticator.show_shutdown(update, context)
         else:
             lang_code = BotConfig.get_lang_code(update, context)
@@ -1066,7 +1071,7 @@ class CommandHandlers:
 
         if status == "on":
             logger.info(f"Admin {user_id} ({username}) set shutdown mode to ON")
-            self.admin_authenticator.set_shutdown_status(True)
+            self.bot_config.set_shutdown_status(True)
             await self.message_sender.send_message(
                 update, context, message_tag=None,
                 markup=None, new_overwrite=False, new_state="menu", filepath=None,
@@ -1074,7 +1079,7 @@ class CommandHandlers:
             )
         elif status == "off":
             logger.info(f"Admin {user_id} ({username}) set shutdown mode to OFF")
-            self.admin_authenticator.set_shutdown_status(False)
+            self.bot_config.set_shutdown_status(False)
             await self.message_sender.send_message(
                 update, context, message_tag=None,
                 markup=None, new_overwrite=False, new_state="menu", filepath=None,
@@ -1220,12 +1225,13 @@ class MarzahnBot:
         )
 
         self.ui_builder = UIBuilder()
-        self.message_sender = MessageSender(self.network_retry, self.admin_authenticator)
+        self.message_sender = MessageSender(self.network_retry, self.admin_authenticator, self.bot_config)
         self.command_handlers = CommandHandlers(
             self.admin_authenticator,
             self.message_sender,
             self.ui_builder,
-            self.rate_limiter  # Pass rate limiter to command handlers
+            self.rate_limiter,  # Pass rate limiter to command handlers
+            self.bot_config
         )
 
     def setup_handlers(self, app):
