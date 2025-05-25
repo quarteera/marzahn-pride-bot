@@ -280,9 +280,9 @@ buttons = {
     },
     "frame": {
         "en": "🖼 Profile pic",
-        "de": "🖼 Profile pic",
+        "de": "🖼 Profilbild",
         "ru": "🖼 Аватарка на прайд",
-        "uk": "🖼 Profile pic"
+        "uk": "🖼 Аватарка на прайд"
     },
     "back": {
         "en": "⬅️ Back to main menu",

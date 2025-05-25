@@ -1248,7 +1248,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("broadcast", self.command_handlers.broadcast))
         app.add_handler(CommandHandler("set_shutdown", self.command_handlers.set_shutdown))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
-        app.add_handler(MessageHandler(filters.TEXT,
+        app.add_handler(MessageHandler(filters.ALL,
                                        self.command_handlers.handle_text_msg))
         # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
