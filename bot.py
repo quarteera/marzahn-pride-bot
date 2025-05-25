@@ -385,8 +385,8 @@ class UIBuilder:
         """Generate the main menu with buttons based on the user's language"""
         menu = [
             [InlineKeyboardButton(buttons["help"][lang_code], callback_data='help')],
-            [InlineKeyboardButton(buttons["festival"][lang_code], callback_data='festival'),
-             InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
+            #[InlineKeyboardButton(buttons["festival"][lang_code], callback_data='festival'),
+             [InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
             [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
              InlineKeyboardButton(buttons["language"][lang_code], callback_data='language')],
             [InlineKeyboardButton(buttons["frame"][lang_code], callback_data='frame')],
@@ -1241,7 +1241,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("language", self.command_handlers.language))
         app.add_handler(CommandHandler("help", self.command_handlers.send_help))
         app.add_handler(CommandHandler("route", self.command_handlers.route))
-        app.add_handler(CommandHandler("festival", self.command_handlers.festival))
+        #app.add_handler(CommandHandler("festival", self.command_handlers.festival))
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
         app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
