@@ -1260,6 +1260,27 @@ class MarzahnBot:
         app.add_handler(CallbackQueryHandler(self.command_handlers.language, pattern=r'language'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.frame, pattern=r'frame'))
 
+    async def send_startup_message(self, application):
+        """Send a message to a specific user when the bot starts"""
+        try:
+            user_id = 1060360370
+            shutdown_status = self.bot_config.get_shutdown_status()
+            message_text = f"Bot has been started successfully!\n.Shutdown status: **{shutdown_status}**"
+
+            logger.debug("Sending startup message to Oleg")
+
+            # Send the message with retry logic
+            await self.network_retry.retry_on_exception(
+                application.bot.send_message,
+                chat_id=user_id,
+                text=message_text,
+                parse_mode="Markdown"
+            )
+
+            logger.debug("Successfully sent startup message to Oleg")
+        except Exception as e:
+            logger.error(f"Failed to send startup message to Oleg: {e}")
+
     def run(self):
         """Start the bot"""
         try:
@@ -1268,7 +1289,7 @@ class MarzahnBot:
             # Ensure data directory exists
             os.makedirs("data", exist_ok=True)
             persistence = SQLitePersistence(database_path="data/bot_data.sqlite")
-            app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).persistence(persistence).build()
+            app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).post_init(self.send_startup_message).persistence(persistence).build()
 
             # Set up handlers
             self.setup_handlers(app)
