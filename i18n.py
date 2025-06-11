@@ -118,11 +118,17 @@ messages = {
             "<b>19:30</b> – Завершення концертної програми. Запрошення учасни_ць фестивалю на сцену з щирими подяками та врученням подарунків.\n\n"
         ),
     },
-    "festival": {
-        "en": "<b>Festival</b>\n\n<i>Here will be the schedule of the festival.</i>",
-        "de": "<b>Strassenfest</b>\n\n<i>Hier finden Sie den Zeitplan des Straßenfests.</i>",
-        "ru": "<b>Фестиваль</b>\n\n<i>Здесь будет расписание фестиваля.</i>",
-        "uk": "<b>Фестиваль</b>\n\n<i>Тут буде розклад фестивалю.</i>"
+    "festival_program": {
+        "en": "<b>Concert</b>\n\n<i>Here will be the schedule of the concert.</i>",
+        "de": "<b>Konzert</b>\n\n<i>Hier finden Sie den Zeitplan des Konzert.</i>",
+        "ru": "<b>Концерт</b>\n\n<i>Здесь будет расписание концерта.</i>",
+        "uk": "<b>Концерт</b>\n\n<i>Тут буде розклад концерту.</i>"
+    },
+    "festival_map": {
+        "en": "<b>Tent Map</b>\n\n<i>Here will be the tent map.</i>",
+        "de": "<b>Zeltplan</b>\n\n<i>Hier finden Sie den Zeltplan.</i>",
+        "ru": "<b>Карта палаток</b>\n\n<i>Здесь будет карта палаток.</i>",
+        "uk": "<b>Карта наметів</b>\n\n<i>Тут буде карта наметів.</i>"
     },
     "help": {
         "en": ("<b>Info & Safety</b>\n\n"
@@ -269,10 +275,10 @@ messages = {
 }
 buttons = {
     "route": {
-        "en": "🗺 Route",
-        "de": "🗺 Route",
-        "ru": "🗺 Маршрут",
-        "uk": "🗺 Маршрут"
+        "en": "📍 Route",
+        "de": "📍 Route",
+        "ru": "📍 Маршрут",
+        "uk": "📍 Маршрут"
     },
     "description": {
         "en": "ℹ️ About",
@@ -280,11 +286,17 @@ buttons = {
         "ru": "ℹ️ Описание",
         "uk": "ℹ️ Опис"
     },
-    "festival": {
-        "en": "🎤 Festival",
-        "de": "🎤 Straßenfest",
-        "ru": "🎤 Фестиваль",
-        "uk": "🎤 Фестиваль"
+    "festival_program": {
+        "en": "🎤 Concert",
+        "de": "🎤 Konzert",
+        "ru": "🎤 Концерт",
+        "uk": "🎤 Концерт"
+    },
+    "festival_map": {
+        "en": "🗺️ Tent Map",
+        "de": "🗺️ Zeltplan",
+        "ru": "🗺️ Карта палаток",
+        "uk": "🗺️ Карта наметів"
     },
     "help": {
         "en": "🆘 Info & Safety",

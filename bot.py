@@ -385,10 +385,11 @@ class UIBuilder:
         """Generate the main menu with buttons based on the user's language"""
         menu = [
             [InlineKeyboardButton(buttons["help"][lang_code], callback_data='help')],
-            #[InlineKeyboardButton(buttons["festival"][lang_code], callback_data='festival'),
-             [InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
+            [InlineKeyboardButton(buttons["festival_map"][lang_code], callback_data='festival_map'),
+             InlineKeyboardButton(buttons["festival_program"][lang_code], callback_data='festival_program')],
             [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
-             InlineKeyboardButton(buttons["language"][lang_code], callback_data='language')],
+             InlineKeyboardButton(buttons["language"][lang_code], callback_data='language'),
+             InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
             [InlineKeyboardButton(buttons["frame"][lang_code], callback_data='frame')],
             [InlineKeyboardButton(buttons["donate"][lang_code],
                                   url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
@@ -643,8 +644,10 @@ class CommandHandlers:
             self.rate_limiter.check_rate_limit_decorator()(self._description))
         self.route = self.admin_authenticator.check_shutdown(
             self.rate_limiter.check_rate_limit_decorator()(self._route))
-        self.festival = self.admin_authenticator.check_shutdown(
-            self.rate_limiter.check_rate_limit_decorator()(self._festival))
+        self.festival_program = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._festival_program))
+        self.festival_map = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._festival_map))
         self.send_help = self.admin_authenticator.check_shutdown(
             self.rate_limiter.check_rate_limit_decorator()(self._send_help))
         self.frame = self.admin_authenticator.check_shutdown(
@@ -752,11 +755,20 @@ class CommandHandlers:
             filepath=f"./resources/maps/marzahn-pride-route-{lang_code}.png"
         )
 
-    async def _festival(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Show festival map and information"""
+    async def _festival_program(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show festival program"""
         lang_code = BotConfig.get_lang_code(update, context)
         await self.message_sender.send_message(
-            update, context, "festival",
+            update, context, "festival_program",
+            markup=self.ui_builder.main_menu(lang_code),
+            new_overwrite=False, new_state="menu"
+        )
+
+    async def _festival_map(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Show festival map"""
+        lang_code = BotConfig.get_lang_code(update, context)
+        await self.message_sender.send_message(
+            update, context, "festival_map",
             markup=self.ui_builder.main_menu(lang_code),
             new_overwrite=False, new_state="menu",
             filepath=f"./resources/maps/festival_map_{lang_code}.png"
@@ -1240,9 +1252,10 @@ class MarzahnBot:
         # Register command handlers
         app.add_handler(CommandHandler("start", self.command_handlers.start))
         app.add_handler(CommandHandler("language", self.command_handlers.language))
-        #app.add_handler(CommandHandler("help", self.command_handlers.send_help))
+        app.add_handler(CommandHandler("help", self.command_handlers.send_help))
         app.add_handler(CommandHandler("route", self.command_handlers.route))
-        #app.add_handler(CommandHandler("festival", self.command_handlers.festival))
+        app.add_handler(CommandHandler("concert", self.command_handlers.festival_program))
+        app.add_handler(CommandHandler("map", self.command_handlers.festival_map))
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
         app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
@@ -1254,7 +1267,8 @@ class MarzahnBot:
         # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.send_help, pattern=r'help'))
-        app.add_handler(CallbackQueryHandler(self.command_handlers.festival, pattern=r'festival'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.festival_program, pattern=r'festival_program'))
+        app.add_handler(CallbackQueryHandler(self.command_handlers.festival_map, pattern=r'festival_map'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.route, pattern=r'route'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.description, pattern=r'description'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.language, pattern=r'language'))
