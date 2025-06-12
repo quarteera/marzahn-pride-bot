@@ -386,7 +386,7 @@ class UIBuilder:
         menu = [
             [InlineKeyboardButton(buttons["help"][lang_code], callback_data='help')],
             # [InlineKeyboardButton(buttons["festival_map"][lang_code], callback_data='festival_map'),
-            #  InlineKeyboardButton(buttons["festival_program"][lang_code], callback_data='festival_program')],
+            [  InlineKeyboardButton(buttons["festival_program"][lang_code], callback_data='festival_program')],
             [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
              InlineKeyboardButton(buttons["language"][lang_code], callback_data='language'),
              InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
@@ -1254,7 +1254,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("language", self.command_handlers.language))
         app.add_handler(CommandHandler("help", self.command_handlers.send_help))
         app.add_handler(CommandHandler("route", self.command_handlers.route))
-        #app.add_handler(CommandHandler("concert", self.command_handlers.festival_program))
+        app.add_handler(CommandHandler("concert", self.command_handlers.festival_program))
         #app.add_handler(CommandHandler("map", self.command_handlers.festival_map))
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))

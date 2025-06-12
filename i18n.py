@@ -118,11 +118,58 @@ messages = {
             "<b>19:30</b> – Завершення концертної програми. Запрошення учасни_ць фестивалю на сцену з щирими подяками та врученням подарунків.\n\n"
         ),
     },
-    "festival_program": {
-        "en": "<b>Concert</b>\n\n<i>Here will be the schedule of the concert.</i>",
-        "de": "<b>Konzert</b>\n\n<i>Hier finden Sie den Zeitplan des Konzert.</i>",
-        "ru": "<b>Концерт</b>\n\n<i>Здесь будет расписание концерта.</i>",
-        "uk": "<b>Концерт</b>\n\n<i>Тут буде розклад концерту.</i>"
+    "festival_program": {  # <a href=\"\"></a>
+        "de": (
+            "<b>🎤 Konzert</b>\n\n"
+            "<b>15:00-16:00</b> - DJ\n\n"
+            "<b>16:00-16:20</b> - Vorstand Quarteera, Alfonso Pantisano - „Queer-Beauftragter“\n\n"
+            "<b>16:20-16:55</b> - <a href=\"https://www.instagram.com/_itsmoore_/\">Moore</a>\n\n"
+            "<b>16:55-17:10</b> - Cansel Kızıltepe - Senatorin für Arbeit, Soziales, Gleichstellung, Integration, Vielfalt und Antidiskriminierung\n\n"
+            "<b>17:10-17:50</b> - Gruppe \"МАКОМ\" - <a href=\"https://www.instagram.com/kos.rakovskyi\">Kostiantyn Rakovskyi (Gesang)</a>,"
+            " <a href=\"https://www.instagram.com/maria.shakula/\">Shakula Mariia (Gitarre)</a>\n\n"
+            "<b>17:50-18:00</b> - Anastasia Sudzilovskaya - BVRE\n\n"
+            "<b>18:00-19:10</b> - Aufführungen\n\n"
+            "<b>19:10-19:20</b> - Festivalabschluss"
+        ),
+        "en": (
+            "<b>🎤 Concert</b>\n\n"
+            "<b>15:00–16:00</b> – DJ\n\n"
+            "<b>16:00–16:20</b> – Quarteera board, Alfonso Pantisano – “Queer Commissioner”\n\n"
+            "<b>16:20–16:55</b> – <a href=\"https://www.instagram.com/_itsmoore_/\">Moore</a>\n\n"
+            "<b>16:55–17:10</b> – Cansel Kızıltepe – Senator for Labour, Social Affairs, Equality, Integration, Diversity and Anti-Discrimination\n\n"
+            "<b>17:10–17:50</b> – Band “MAKOM” – <a href=\"https://www.instagram.com/kos.rakovskyi\">Kostiantyn Rakovskyi (vocals)</a>,"
+            " <a href=\"https://www.instagram.com/maria.shakula/\">Shakula Mariia (guitar)</a>\n\n"
+            "<b>17:50–18:00</b> – Anastasia Sudzilovskaya – BVRE\n\n"
+            "<b>18:00–19:10</b> – Performances\n\n"
+            "<b>19:10–19:20</b> – Festival closing"
+        ),
+
+        "ru": (
+            "<b>🎤 Концерт</b>\n\n"
+            "<b>15:00–16:00</b> – DJ\n\n"
+            "<b>16:00–16:20</b> – Правление Quarteera, Alfonso Pantisano – «Уполномоченный по делам ЛГБТК+»\n\n"
+            "<b>16:20–16:55</b> – <a href=\"https://www.instagram.com/_itsmoore_/\">Moore</a>\n\n"
+            "<b>16:55–17:10</b> – Cansel Kızıltepe – сенатор по вопросам труда, социальной политики, равноправия, интеграции, многообразия и противодействия дискриминации\n\n"
+            "<b>17:10–17:50</b> – Группа «МАКОМ» – <a href=\"https://www.instagram.com/kos.rakovskyi\">Костянтин Раковський (вокал)</a>,"
+            " <a href=\"https://www.instagram.com/maria.shakula/\">Мария Шакула (гитара)</a>\n\n"
+            "<b>17:50–18:00</b> – Анастасия Судзиловская – BVRE\n\n"
+            "<b>18:00–19:10</b> – Выступления\n\n"
+            "<b>19:10–19:20</b> – Завершение фестиваля"
+        ),
+
+        "uk": (
+            "<b>🎤 Концерт</b>\n\n"
+            "<b>15:00–16:00</b> – DJ\n\n"
+            "<b>16:00–16:20</b> – Правління Quarteera, Alfonso Pantisano – «Квір-уповноважений»\n\n"
+            "<b>16:20–16:55</b> – <a href=\"https://www.instagram.com/_itsmoore_/\">Moore</a>\n\n"
+            "<b>16:55–17:10</b> – Cansel Kızıltepe – сенаторка з питань праці, соціальної політики, рівності, інтеграції, різноманіття та боротьби з дискримінацією\n\n"
+            "<b>17:10–17:50</b> – Гурт «МАКОМ» – <a href=\"https://www.instagram.com/kos.rakovskyi\">Костянтин Раковський (вокал)</a>,"
+            " <a href=\"https://www.instagram.com/maria.shakula/\">Марiя Шакула (гітара)</a>\n\n"
+            "<b>17:50–18:00</b> – Анастасія Судзіловська – BVRE\n\n"
+            "<b>18:00–19:10</b> – Виступи\n\n"
+            "<b>19:10–19:20</b> – Завершення фестивалю"
+        )
+
     },
     "festival_map": {
         "en": "<b>Tent Map</b>\n\n<i>Here will be the tent map.</i>",
