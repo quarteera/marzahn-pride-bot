@@ -187,8 +187,8 @@ class RateLimiter:
                 user_id = update.effective_user.id
 
                 # Allow admins to bypass rate limits, not for now
-                # if user_id in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
-                #     return await handler_func(update, context, *args, **kwargs)
+                if user_id in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
+                    return await handler_func(update, context, *args, **kwargs)
 
                 # Check rate limit for other users
                 allowed, wait_time = self.check_rate_limit(user_id, is_media)
@@ -366,7 +366,6 @@ class BotConfig:
         else:
             return cls.DEFAULT_LANGUAGE
 
-
     @classmethod
     def get_shutdown_status(cls):
         return cls.ENABLE_SHUTDOWN
@@ -386,7 +385,7 @@ class UIBuilder:
         menu = [
             [InlineKeyboardButton(buttons["help"][lang_code], callback_data='help')],
             # [InlineKeyboardButton(buttons["festival_map"][lang_code], callback_data='festival_map'),
-            [  InlineKeyboardButton(buttons["festival_program"][lang_code], callback_data='festival_program')],
+            [InlineKeyboardButton(buttons["festival_program"][lang_code], callback_data='festival_program')],
             [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
              InlineKeyboardButton(buttons["language"][lang_code], callback_data='language'),
              InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
@@ -652,12 +651,14 @@ class CommandHandlers:
             self.rate_limiter.check_rate_limit_decorator()(self._send_help))
         self.frame = self.admin_authenticator.check_shutdown(
             self.rate_limiter.check_rate_limit_decorator()(self._frame))
-        self.handle_text_msg = self.admin_authenticator.check_shutdown(
-            self.rate_limiter.check_rate_limit_decorator()(self._handle_text_msg))
+        self.handle_msg = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._handle_msg))
 
         # Media handling has its own rate limiter with different parameters
         self.handle_photo = self.admin_authenticator.check_shutdown(
             self.rate_limiter.check_rate_limit_decorator(is_media=True)(self._handle_photo))
+        self.handle_file = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator(is_media=True)(self._handle_file))
 
     async def _start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle start command - entry point for new users"""
@@ -950,7 +951,113 @@ class CommandHandlers:
             logger.debug(
                 f"Cleaned up {removed_count} old media group entries for user {context.user_data.get('user_id', 'unknown')}")
 
-    async def _handle_text_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def _handle_file(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle file messages"""
+        msg = update.message
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
+        logger.debug(f"User {user_id} ({username}) sent a file")
+
+        # Log file submission in metrics
+        from mylogger import metrics
+        metrics.log_photo_submission(user_id, username)
+
+        state = context.user_data.get("state", "menu")
+        lang_code = BotConfig.get_lang_code(update, context)
+
+        if state == "menu":
+            await self.message_sender.send_message(
+                update, context, "no_photo_expected",
+                markup=None,
+                new_overwrite=False, new_state="menu")
+            await self._description(update, context)
+            return
+        elif state == "frame":
+            try:
+                file = await self.message_sender.network_retry.retry_on_exception(msg.document.get_file)
+
+                # Ensure pictures directory exists
+                os.makedirs("pictures", exist_ok=True)
+
+                # Generate timestamped filename
+                timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+                filename = f"pictures/file_{timestamp}"
+
+                # Save the file
+                await self.message_sender.network_retry.retry_on_exception(file.download_to_drive, filename)
+                logger.debug(f"File from user {user_id} ({username}) saved as {filename}")
+
+                # Check if the file is a picture
+                # Try to open the file as an image to check if it's a picture
+                try:
+                    from PIL import Image
+                    Image.open(filename)
+                    is_picture = True
+                    logger.debug(f"File {filename} is a picture")
+                except Exception as e:
+                    logger.debug(f"File {filename} is not a picture: {e}")
+                    is_picture = False
+
+                if is_picture:
+                    # Apply frame
+                    try:
+                        route_pic_path = add_custom_frame(image_path=filename, lang_code=lang_code)
+                        logger.debug(
+                            f"Picture from user {user_id} ({username}) with applied frame saved as {route_pic_path}")
+
+                        # Send the framed photo back to the user
+                        await self.message_sender.send_message(
+                            update, context, "frame_response",
+                            markup=self.ui_builder.main_menu(lang_code),
+                            new_overwrite=False, new_state="menu",
+                            filepath=route_pic_path
+                        )
+                        logger.info(
+                            f"Picture from user {user_id} ({username}) with applied frame have been sent successfully. Removing from the drive...")
+                        os.remove(filename)
+                        os.remove(route_pic_path)
+                        logger.debug("Files removed successfully!")
+                    except UnsupportedImageError as e:
+                        logger.error(f"Unsupported image format: {e}")
+                        await self.message_sender.send_message(
+                            update, context, "frame_warning",
+                            markup=None,
+                            new_overwrite=False, new_state="frame")
+                        await self._frame(update, context)
+                        os.remove(filename)
+                        return
+                    except ImageSizeError as e:
+                        logger.error(f"Image size is unsupported: {e}")
+                        await self.message_sender.send_message(
+                            update, context, "frame_size_warning",
+                            markup=None,
+                            new_overwrite=False, new_state="frame")
+                        await self._frame(update, context)
+                        os.remove(filename)
+                        return
+                    except Exception as e:
+                        logger.error(f"Failed to handle file as picture: {str(e)}")
+                        os.remove(filename)
+                        await self._unexpected_message(update, context)
+                else:
+                    # Not a picture or not in frame state
+                    logger.error(f"Unsupported image format.")
+                    await self.message_sender.send_message(
+                        update, context, "frame_warning",
+                        markup=None,
+                        new_overwrite=False, new_state="frame")
+                    await self._frame(update, context)
+                    os.remove(filename)
+                    return
+            except Exception as e:
+                logger.error(f"Failed to handle file: {str(e)}")
+                await self._unexpected_message(update, context)
+        else:
+            logger.error(f"Unknown state: {state}")
+            return
+
+    async def _handle_msg(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle text messages based on the current state"""
         try:
             match context.user_data.get("state", None):
@@ -1255,15 +1362,16 @@ class MarzahnBot:
         app.add_handler(CommandHandler("help", self.command_handlers.send_help))
         app.add_handler(CommandHandler("route", self.command_handlers.route))
         app.add_handler(CommandHandler("concert", self.command_handlers.festival_program))
-        #app.add_handler(CommandHandler("map", self.command_handlers.festival_map))
+        # app.add_handler(CommandHandler("map", self.command_handlers.festival_map))
         app.add_handler(CommandHandler("frame", self.command_handlers.frame))
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
         app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
         app.add_handler(CommandHandler("broadcast", self.command_handlers.broadcast))
         app.add_handler(CommandHandler("set_shutdown", self.command_handlers.set_shutdown))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
-        app.add_handler(MessageHandler(filters.ALL,
-                                       self.command_handlers.handle_text_msg))
+        app.add_handler(MessageHandler(filters.Document.ALL, self.command_handlers.handle_file))
+        app.add_handler(MessageHandler(filters.ALL, self.command_handlers.handle_msg))
+
         # Register callback query handlers for menu buttons
         app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.send_help, pattern=r'help'))
@@ -1303,7 +1411,8 @@ class MarzahnBot:
             # Ensure data directory exists
             os.makedirs("data", exist_ok=True)
             persistence = SQLitePersistence(database_path="data/bot_data.sqlite")
-            app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).post_init(self.send_startup_message).persistence(persistence).build()
+            app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).post_init(self.send_startup_message).persistence(
+                persistence).build()
 
             # Set up handlers
             self.setup_handlers(app)
