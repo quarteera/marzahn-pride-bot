@@ -659,6 +659,22 @@ class CommandHandlers:
             self.rate_limiter.check_rate_limit_decorator()(self._frame))
         self.handle_msg = self.admin_authenticator.check_shutdown(
             self.rate_limiter.check_rate_limit_decorator()(self._handle_msg))
+        self.count_users = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._count_users))
+        self.broadcast = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._broadcast))
+        self.broadcast_html = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._broadcast_html))
+        self.add_admin = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._add_admin))
+        self.get_metrics_report = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._get_metrics_report))
+        self.set_shutdown = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._set_shutdown))
+        self.delete_admin = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._delete_admin))
+        self.list_admins = self.admin_authenticator.check_shutdown(
+            self.rate_limiter.check_rate_limit_decorator()(self._list_admins))
 
         # Media handling has its own rate limiter with different parameters
         self.handle_photo = self.admin_authenticator.check_shutdown(
@@ -1078,7 +1094,7 @@ class CommandHandlers:
             # Handle unexpected errors by showing message to user
             await self._unexpected_message(update, context)
 
-    async def add_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def _add_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """
         Add a new admin to the bot if the correct password is provided.
         """
@@ -1120,7 +1136,7 @@ class CommandHandlers:
         return
 
     # Add a new admin command to generate and return a metrics report
-    async def get_metrics_report(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def _get_metrics_report(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Generate and send a metrics report (admin only)"""
         user_id = update.effective_user.id
 
@@ -1154,7 +1170,7 @@ class CommandHandlers:
                 markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
             )
 
-    async def delete_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def _delete_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """
         Delete an admin by ID or username (only for user with ID 1060360370).
 
@@ -1242,7 +1258,7 @@ class CommandHandlers:
                 )
         return
 
-    async def list_admins(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def _list_admins(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """
         List all admins (only for user with ID 1060360370).
 
@@ -1287,7 +1303,7 @@ class CommandHandlers:
         )
         return
 
-    async def set_shutdown(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def _set_shutdown(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """
         Toggle the bot's shutdown mode (admin only).
 
@@ -1364,10 +1380,11 @@ class CommandHandlers:
         for lang, text in matches:
             message_dict[lang] = text.strip()
         return message_dict
-    async def broadcast_html(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        await self.broadcast(update,context,parse_mode="HTML")
 
-    async def broadcast(self, update: Update, context: ContextTypes.DEFAULT_TYPE, parse_mode="Markdown"):
+    async def _broadcast_html(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        await self._broadcast(update,context,parse_mode="HTML")
+
+    async def _broadcast(self, update: Update, context: ContextTypes.DEFAULT_TYPE, parse_mode="Markdown"):
         """
         Handle /broadcast command (admin only).
         Usage: /broadcast <message_text>
