@@ -1154,6 +1154,139 @@ class CommandHandlers:
                 markup=self.ui_builder.main_menu(lang_code), new_overwrite=True, new_state="menu"
             )
 
+    async def delete_admin(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """
+        Delete an admin by ID or username (only for user with ID 1060360370).
+
+        Args:
+            update (Update): The update object from Telegram
+            context (ContextTypes.DEFAULT_TYPE): The context object from Telegram
+
+        Returns:
+            None
+        """
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
+        # Check if the user is the authorized user (1060360370)
+        if user_id != 1060360370:
+            logger.warning(f"Unauthorized user {user_id} ({username}) attempted to use /delete_admin")
+            await self._unexpected_message(update, context)
+            return
+
+        # Extract text from the message
+        message_text = update.message.text.strip()
+
+        # Get command parts (split by whitespace)
+        parts = message_text.split(maxsplit=1)
+
+        # Check if there's a parameter after the command
+        if len(parts) < 2:
+            logger.warning(f"User {user_id} ({username}) used /delete_admin without providing an ID or username")
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="Usage: /delete\\_admin `<id>` or /delete\\_admin `<username>`",
+                parse_mode="Markdown"
+            )
+            return
+
+        # Extract the admin identifier (ID or username)
+        admin_identifier = parts[1].strip()
+
+        # Try to interpret as ID first
+        try:
+            admin_id = int(admin_identifier)
+            # It's a numeric ID
+            if self.bot_config.remove_admin(admin_id):
+                logger.info(f"Admin with ID {admin_id} removed by user {user_id} ({username})")
+                await self.message_sender.send_message(
+                    update, context, message_tag=None,
+                    markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                    custom_message=f"Admin with ID `{admin_id}` has been removed successfully.",
+                    parse_mode="Markdown"
+                )
+            else:
+                logger.warning(f"Failed to remove admin with ID `{admin_id}` - not found")
+                await self.message_sender.send_message(
+                    update, context, message_tag=None,
+                    markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                    custom_message=f"Admin with ID {admin_id} not found.",
+                    parse_mode="Markdown"
+                )
+        except ValueError:
+            # It's a username
+            # Find the admin with this username
+            found = False
+            for admin in self.bot_config.ADMIN_IDS:
+                if admin["name"] == admin_identifier:
+                    admin_id = admin["id"]
+                    if self.bot_config.remove_admin(admin_id):
+                        logger.info(f"Admin {admin_identifier} (ID: {admin_id}) removed by user {user_id} ({username})")
+                        await self.message_sender.send_message(
+                            update, context, message_tag=None,
+                            markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                            custom_message=f"Admin `{admin_identifier}` (ID: {admin_id}) has been removed successfully.",
+                            parse_mode="Markdown"
+                        )
+                        found = True
+                        break
+
+            if not found:
+                logger.warning(f"Failed to remove admin with username {admin_identifier} - not found")
+                await self.message_sender.send_message(
+                    update, context, message_tag=None,
+                    markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                    custom_message=f"Admin with username `{admin_identifier}` not found.",
+                    parse_mode="Markdown"
+                )
+        return
+
+    async def list_admins(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """
+        List all admins (only for user with ID 1060360370).
+
+        Args:
+            update (Update): The update object from Telegram
+            context (ContextTypes.DEFAULT_TYPE): The context object from Telegram
+
+        Returns:
+            None
+        """
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
+        # Check if the user is the authorized user (1060360370)
+        if user_id != 1060360370:
+            logger.warning(f"Unauthorized user {user_id} ({username}) attempted to use /list_admins")
+            await self._unexpected_message(update, context)
+            return
+
+        # Get the list of admins
+        admins = self.bot_config.ADMIN_IDS
+
+        if not admins:
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message="No admins found.",
+            )
+            return
+
+        # Format the admin list
+        admin_list = "**Admin List:**\n\n"
+        for i, admin in enumerate(admins, 1):
+            admin_list += f"{i}. ID: `{admin['id']}`, Name: `{admin['name']}`\n"
+
+        logger.info(f"Admin list requested by user {user_id} ({username})")
+        await self.message_sender.send_message(
+            update, context, message_tag=None,
+            markup=None, new_overwrite=False, new_state="menu", filepath=None,
+            custom_message=admin_list,
+            parse_mode="Markdown"
+        )
+        return
+
     async def set_shutdown(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """
         Toggle the bot's shutdown mode (admin only).
@@ -1378,6 +1511,8 @@ class MarzahnBot:
         app.add_handler(CommandHandler("broadcast", self.command_handlers.broadcast))
         app.add_handler(CommandHandler("broadcast_html", self.command_handlers.broadcast_html))
         app.add_handler(CommandHandler("set_shutdown", self.command_handlers.set_shutdown))
+        app.add_handler(CommandHandler("delete_admin", self.command_handlers.delete_admin))
+        app.add_handler(CommandHandler("list_admins", self.command_handlers.list_admins))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         app.add_handler(MessageHandler(filters.Document.ALL, self.command_handlers.handle_file))
         app.add_handler(MessageHandler(filters.ALL, self.command_handlers.handle_msg))
