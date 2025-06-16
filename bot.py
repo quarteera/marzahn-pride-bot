@@ -1499,6 +1499,84 @@ class CommandHandlers:
                 custom_message=f"Error executing broadcast: {str(e)}", parse_mode="Markdown"
             )
 
+    async def _count_users(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """
+        Count all saved users and optionally list them with their usernames (admin only).
+
+        Args:
+            update (Update): The update object from Telegram
+            context (ContextTypes.DEFAULT_TYPE): The context object from Telegram
+
+        Returns:
+            None
+        """
+        user_id = update.effective_user.id
+        username = update.effective_user.username
+
+        # Check if the user is admin
+        if user_id not in {admin["id"] for admin in self.bot_config.ADMIN_IDS}:
+            logger.warning(f"Unauthorized user {user_id} ({username}) attempted to use /count_users")
+            await self._unexpected_message(update, context)
+            return
+
+        # Extract text from the message to check for options
+        message_text = update.message.text.strip()
+        show_usernames = False
+
+        # Check if there's an option after the command
+        parts = message_text.split(maxsplit=1)
+        if len(parts) > 1 and parts[1].strip().lower() == "list":
+            show_usernames = True
+
+        try:
+            # Get all user data from the database
+            user_data = await context.application.persistence.get_user_data()
+            user_count = len(user_data)
+
+            if user_count == 0:
+                await self.message_sender.send_message(
+                    update, context, message_tag=None,
+                    markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                    custom_message="No users found in the database.",
+                    parse_mode="Markdown"
+                )
+                return
+
+            # Prepare the response message
+            if show_usernames:
+                # Format the user list with usernames if available
+                user_list = f"**Total Users: {user_count}**\n\n"
+                for i, (user_id, data) in enumerate(user_data.items(), 1):
+                    # Try to get username from user data if available
+                    username = data.get("username", "Unknown")
+                    lang = data.get("lang", "Unknown")
+                    user_list += f"{i}. ID: `{user_id}`, Username: `{username}`, Language: `{lang}`\n"
+
+                logger.info(f"User count with list requested by admin {update.effective_user.id} ({update.effective_user.username})")
+                await self.message_sender.send_message(
+                    update, context, message_tag=None,
+                    markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                    custom_message=user_list,
+                    parse_mode="Markdown"
+                )
+            else:
+                # Just show the count
+                logger.info(f"User count requested by admin {update.effective_user.id} ({update.effective_user.username})")
+                await self.message_sender.send_message(
+                    update, context, message_tag=None,
+                    markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                    custom_message=f"**Total Users: {user_count}**\n\nUse `/count_users list` to see the list of users with usernames.",
+                    parse_mode="Markdown"
+                )
+        except Exception as e:
+            logger.error(f"Error in count_users command: {e}")
+            await self.message_sender.send_message(
+                update, context, message_tag=None,
+                markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                custom_message=f"Error counting users: {str(e)}",
+                parse_mode="Markdown"
+            )
+
 
 class MarzahnBot:
     """Main bot class that orchestrates all components"""
@@ -1547,6 +1625,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("set_shutdown", self.command_handlers.set_shutdown))
         app.add_handler(CommandHandler("delete_admin", self.command_handlers.delete_admin))
         app.add_handler(CommandHandler("list_admins", self.command_handlers.list_admins))
+        app.add_handler(CommandHandler("count_users", self.command_handlers.count_users))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         app.add_handler(MessageHandler(filters.Document.ALL, self.command_handlers.handle_file))
         app.add_handler(MessageHandler(filters.ALL, self.command_handlers.handle_msg))
