@@ -566,6 +566,7 @@ class MessageSender:
         """
         success_count = 0
         failure_count = 0
+        skipped = 0
 
         logger.info(f"Starting broadcast to {len(user_data)} users")
 
@@ -577,9 +578,13 @@ class MessageSender:
                 continue
             # Get the user's language code, default to English if not found
             lang_code = data.get("lang", BotConfig.DEFAULT_LANGUAGE)
-            # If the language code is not in the message dictionary, use English
+
+            # If the language code is not in the message dictionary, skip
             if lang_code not in message_dict:
-                lang_code = BotConfig.DEFAULT_LANGUAGE
+                logger.debug(f"No message available for user {user_id} with language {lang_code}")
+                skipped += 1
+                continue
+
             # Get the message for the user's language
             message_text = message_dict[lang_code]
 
@@ -607,7 +612,7 @@ class MessageSender:
                 failure_count += 1
 
         logger.info(f"Broadcast completed. Success: {success_count}, Failures: {failure_count}")
-        return success_count, failure_count
+        return success_count, failure_count, skipped
 
 
 # noinspection PyTypeChecker
@@ -1297,7 +1302,7 @@ class CommandHandlers:
             )
 
             # Perform the broadcast
-            success_count, failure_count = await self.message_sender.broadcast_msg(
+            success_count, failure_count, skipped = await self.message_sender.broadcast_msg(
                 user_data, message_dict, context.bot, parse_mode=parse_mode
             )
 
@@ -1306,6 +1311,7 @@ class CommandHandlers:
                 f"**Broadcast completed!**\n"
                 f"✅ Successfully sent: *{success_count}*\n"
                 f"❌ Failed to send: *{failure_count}*\n"
+                f"⏭️ Skipped users: *{skipped}*\n"
                 f"📊 Total users: *{len(user_data)}*"
             )
 
