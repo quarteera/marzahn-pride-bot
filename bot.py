@@ -909,7 +909,7 @@ class CommandHandlers:
                         logger.debug(
                             f"Photo from user {update.effective_user.id} ({update.effective_user.username}) with applied frame saved as {route_pic_path}")
                     except UnsupportedImageError as e:
-                        logger.error(f"Unsupported image format: {e}")
+                        logger.warning(f"Unsupported image format: {e}")
                         await self.message_sender.send_message(
                             update, context, "frame_warning",
                             markup=None,
@@ -918,7 +918,7 @@ class CommandHandlers:
                         os.remove(filename)
                         return
                     except ImageSizeError as e:
-                        logger.error(f"Image size is unsupported: {e}")
+                        logger.warning(f"Image size is unsupported: {e}")
                         await self.message_sender.send_message(
                             update, context, "frame_size_warning",
                             markup=None,

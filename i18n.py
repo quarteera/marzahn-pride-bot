@@ -240,10 +240,10 @@ messages = {
                "❤️‍🔥 Будьте собою та дбайте одне про одного!")
     },
     "frame_request": {
-        "en": "Send a <b>single</b> picture (square and with min dimension of 200x200 px) and I will make <b>a custom profile picture</b> out of it!",
-        "de": "Senden Sie ein <b>einzelnes</b> Bild (quadratisch und mit einer Mindestgröße von 200 x 200 Pixeln) und ich mache daraus ein <b>individuelles Profilbild</b>!",
-        "ru": "Отправьте <b>одну</b> картинку (квадратную и с минимальным размером 200x200 пикселей), и я сделаю из нее <b>индивидуальную аватарку</b>!",
-        "uk": "Надішліть <b>єдине</b> зображення (квадратне та мінімальний розмір 200x200 пікселів), і я зроблю з нього <b>аватарку</b>!"
+        "en": "Send a <b>single</b> picture (square) and I will make <b>a custom profile picture</b> out of it!",
+        "de": "Senden Sie ein <b>einzelnes</b> Bild (quadratisch) und ich mache daraus ein <b>individuelles Profilbild</b>!",
+        "ru": "Отправьте <b>одну</b> картинку (квадратную), и я сделаю из нее <b>индивидуальную аватарку</b>!",
+        "uk": "Надішліть <b>єдине</b> зображення (квадратне), і я зроблю з нього <b>аватарку</b>!"
     },
     "frame_response": {
         "en": "Here is your custom profile picture!",

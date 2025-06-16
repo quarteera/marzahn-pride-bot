@@ -28,7 +28,7 @@ class ImageSizeError(Exception):
         pass
 
 
-def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
+def add_custom_frame(image_path, lang_code, output_path=None, min_size=100):
     """
     Add a custom frame to an image based on the language code.
 
@@ -39,7 +39,7 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
         image_path (str): Path to the input image
         lang_code (str): Language code to determine which frame to use
         output_path (str, optional): Path for the output image. If None, a default path is generated.
-        min_size (int, optional): Minimum size for the image. Default is 200px.
+        min_size (int, optional): Minimum size for the image. Default is 100px.
 
     Returns:
         str: Path to the output image with the frame applied
@@ -61,7 +61,7 @@ def add_custom_frame(image_path, lang_code, output_path=None, min_size=200):
 
     size_diff = abs(img.width - img.height) / img.width * 100
     # Check dimensions
-    if img.width < min_size or size_diff > 1:
+    if img.width < min_size or size_diff > 5:
         raise ImageSizeError(
             f"Image is too small (min: {min_size}x{min_size} px) or it's not square: {img.height}x{img.width}")
 
