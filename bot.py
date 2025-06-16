@@ -593,14 +593,31 @@ class MessageSender:
                 logger.debug(
                     f"Sending broadcast message to user {user_id} in {lang_code}: '{message_text[:40]}{'...' if len(message_text) > 40 else ''}'")
 
+                old_msg_id = data.get("last_msg_id", None)
+                old_msg_buttons = data.get("last_msg_buttons", False)
+                # Clean up previous menu buttons if they exist
+                if old_msg_buttons:
+                    try:
+                        await self.network_retry.retry_on_exception(
+                            bot.edit_message_reply_markup,
+                            chat_id=user_id_int,
+                            message_id=old_msg_id,
+                            reply_markup=None
+                        )
+                    except Exception as e:
+                        logger.warning(f"Could not remove old buttons: {e}")
+
                 # Send the message with retry logic
-                await self.network_retry.retry_on_exception(
+                msg = await self.network_retry.retry_on_exception(
                     bot.send_message,
                     chat_id=user_id_int,
+                    reply_markup=UIBuilder.back_menu(lang_code),
                     text=message_text,
                     parse_mode=parse_mode
                 )
-
+                data["last_msg_id"] = msg.message_id
+                data["last_msg_buttons"] = True
+                data["overwrite"] = False
                 logger.debug(f"Successfully sent broadcast message to user {user_id} in {lang_code}")
                 success_count += 1
 
