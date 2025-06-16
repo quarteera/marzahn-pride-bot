@@ -549,7 +549,7 @@ class MessageSender:
             from mylogger import metrics
             metrics.log_error(user_id, username, "message_send_error", f"{message_tag}: {str(e)}")
 
-    async def broadcast_msg(self, user_data, message_dict, bot):
+    async def broadcast_msg(self, user_data, message_dict, bot, parse_mode = "Markdown"):
         """
         Send a message to all users in user_data according to their language code
         using the provided message_sender.
@@ -559,6 +559,7 @@ class MessageSender:
             message_dict (dict): Dictionary containing messages in different languages
                                 Format: {language_code: message_text}
             bot: The bot instance for sending messages
+            parse_mode (str): Parse mode for the message, default to Markdown.
 
         Returns:
             tuple: (success_count, failure_count)
@@ -592,7 +593,7 @@ class MessageSender:
                     bot.send_message,
                     chat_id=user_id_int,
                     text=message_text,
-                    parse_mode="Markdown"
+                    parse_mode=parse_mode
                 )
 
                 logger.debug(f"Successfully sent broadcast message to user {user_id} in {lang_code}")
@@ -1225,8 +1226,10 @@ class CommandHandlers:
         for lang, text in matches:
             message_dict[lang] = text.strip()
         return message_dict
+    async def broadcast_html(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        await self.broadcast(update,context,parse_mode="HTML")
 
-    async def broadcast(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+    async def broadcast(self, update: Update, context: ContextTypes.DEFAULT_TYPE, parse_mode="Markdown"):
         """
         Handle /broadcast command (admin only).
         Usage: /broadcast <message_text>
@@ -1295,7 +1298,7 @@ class CommandHandlers:
 
             # Perform the broadcast
             success_count, failure_count = await self.message_sender.broadcast_msg(
-                user_data, message_dict, context.bot
+                user_data, message_dict, context.bot, parse_mode=parse_mode
             )
 
             # Send results to admin
@@ -1367,6 +1370,7 @@ class MarzahnBot:
         app.add_handler(CommandHandler("add_admin", self.command_handlers.add_admin))
         app.add_handler(CommandHandler("metrics", self.command_handlers.get_metrics_report))
         app.add_handler(CommandHandler("broadcast", self.command_handlers.broadcast))
+        app.add_handler(CommandHandler("broadcast_html", self.command_handlers.broadcast_html))
         app.add_handler(CommandHandler("set_shutdown", self.command_handlers.set_shutdown))
         app.add_handler(MessageHandler(filters.PHOTO, self.command_handlers.handle_photo))
         app.add_handler(MessageHandler(filters.Document.ALL, self.command_handlers.handle_file))
