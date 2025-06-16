@@ -185,6 +185,13 @@ class RateLimiter:
             @wraps(handler_func)
             async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
                 user_id = update.effective_user.id
+                username = update.effective_user.username
+                stored_username = context.user_data.get("username", None)
+
+                # Check if username is stored in user_data and update it if necessary
+                if username is not None and stored_username != username:
+                    context.user_data["username"] = username
+                    logger.debug(f"Updated username for user {user_id} to {username}")
 
                 # Allow admins to bypass rate limits, not for now
                 if user_id in {admin["id"] for admin in BotConfig.ADMIN_IDS}:
