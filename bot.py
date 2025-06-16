@@ -445,7 +445,7 @@ class MessageSender:
             message_text = messages[message_tag][lang_code]
         else:
             message_text = custom_message
-            message_tag = f"Custom message: '{message_text[:20]}{'...' if len(message_text) > 20 else ''}'"
+            message_tag = f"Custom message: '{message_text[:40]}{'...' if len(message_text) > 40 else ''}'"
         overwrite = context.user_data.get("overwrite", False)
 
         # Track feature usage via message tag in metrics
@@ -591,7 +591,7 @@ class MessageSender:
             try:
                 # Send or edit the message based on context
                 logger.debug(
-                    f"Sending broadcast message to user {user_id} in {lang_code}: '{message_text[:20]}{'...' if len(message_text) > 20 else ''}'")
+                    f"Sending broadcast message to user {user_id} in {lang_code}: '{message_text[:40]}{'...' if len(message_text) > 40 else ''}'")
 
                 # Send the message with retry logic
                 await self.network_retry.retry_on_exception(
