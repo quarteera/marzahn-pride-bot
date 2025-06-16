@@ -1551,21 +1551,38 @@ class CommandHandlers:
 
             # Prepare the response message
             if show_usernames:
-                # Format the user list with usernames if available
-                user_list = f"**Total Users: {user_count}**\n\n"
-                for i, (user_id, data) in enumerate(user_data.items(), 1):
-                    # Try to get username from user data if available
-                    username = data.get("username", "Unknown")
-                    lang = data.get("lang", "Unknown")
-                    user_list += f"{i}. ID: `{user_id}`, Username: `{username}`, Language: `{lang}`\n"
-
+                # Format the user list with usernames if available, 30 users per message
                 logger.info(f"User count with list requested by admin {update.effective_user.id} ({update.effective_user.username})")
+
+                # Send total count in the first message
                 await self.message_sender.send_message(
                     update, context, message_tag=None,
                     markup=None, new_overwrite=False, new_state="menu", filepath=None,
-                    custom_message=user_list,
+                    custom_message=f"**Total Users: {user_count}**\n\nSending user list in chunks of 30 users per message...",
                     parse_mode="Markdown"
                 )
+
+                # Process users in chunks of 30
+                chunk_size = 30
+                user_items = list(user_data.items())
+
+                for chunk_start in range(0, len(user_items), chunk_size):
+                    chunk_end = min(chunk_start + chunk_size, len(user_items))
+                    chunk = user_items[chunk_start:chunk_end]
+
+                    user_list = f"**Users {chunk_start+1}-{chunk_end} of {user_count}**\n\n"
+                    for i, (user_id, data) in enumerate(chunk, chunk_start+1):
+                        # Try to get username from user data if available
+                        username = data.get("username", "Unknown")
+                        lang = data.get("lang", "Unknown")
+                        user_list += f"{i}. ID: `{user_id}`, Username: `{username}`, Language: `{lang}`\n"
+
+                    await self.message_sender.send_message(
+                        update, context, message_tag=None,
+                        markup=None, new_overwrite=False, new_state="menu", filepath=None,
+                        custom_message=user_list,
+                        parse_mode="Markdown"
+                    )
             else:
                 # Just show the count
                 logger.info(f"User count requested by admin {update.effective_user.id} ({update.effective_user.username})")
