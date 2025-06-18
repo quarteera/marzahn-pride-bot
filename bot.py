@@ -33,7 +33,6 @@ class AdminAuthenticator:
 
     def __init__(self, bot_config):
         self.bot_config = bot_config
-        self.admin_ids = self.bot_config.ADMIN_IDS
 
     @staticmethod
     async def show_shutdown(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -53,7 +52,7 @@ class AdminAuthenticator:
         @wraps(handler_func)
         async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
             user_id = update.effective_user.id
-            if self.bot_config.get_shutdown_status() and user_id not in {admin["id"] for admin in self.admin_ids}:
+            if self.bot_config.get_shutdown_status() and user_id not in {admin["id"] for admin in self.bot_config.ADMIN_IDS}:
                 await self.show_shutdown(update, context)
                 return None  # Don't call the actual function
             else:
@@ -392,10 +391,10 @@ class UIBuilder:
         menu = [
             [InlineKeyboardButton(buttons["help"][lang_code], callback_data='help')],
             # [InlineKeyboardButton(buttons["festival_map"][lang_code], callback_data='festival_map'),
-            [InlineKeyboardButton(buttons["festival_program"][lang_code], callback_data='festival_program')],
-            [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
-             InlineKeyboardButton(buttons["language"][lang_code], callback_data='language'),
+            [InlineKeyboardButton(buttons["festival_program"][lang_code], callback_data='festival_program'),
              InlineKeyboardButton(buttons["route"][lang_code], callback_data='route')],
+            [InlineKeyboardButton(buttons["description"][lang_code], callback_data='description'),
+             InlineKeyboardButton(buttons["language"][lang_code], callback_data='language')],
             [InlineKeyboardButton(buttons["frame"][lang_code], callback_data='frame')],
             [InlineKeyboardButton(buttons["donate"][lang_code],
                                   url=f"https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=PP3MPFQ5C5VGL")],
@@ -468,7 +467,7 @@ class MessageSender:
 
         try:
             # Clean up previous menu buttons if they exist
-            if old_msg_buttons:
+            if old_msg_buttons and markup:
                 try:
                     await self.network_retry.retry_on_exception(
                         context.bot.edit_message_reply_markup,
@@ -543,8 +542,8 @@ class MessageSender:
                     self.photo_cache[filepath] = msg.photo[-1].file_id
 
             # Track message ID for button management
-            context.user_data["last_msg_id"] = msg.message_id
             if markup:
+                context.user_data["last_msg_id"] = msg.message_id
                 context.user_data["last_msg_buttons"] = True
             else:
                 context.user_data["last_msg_buttons"] = False
@@ -1658,7 +1657,7 @@ class MarzahnBot:
         app.add_handler(CallbackQueryHandler(self.command_handlers.set_language, pattern=r'^lang_'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.send_help, pattern=r'help'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.festival_program, pattern=r'festival_program'))
-        app.add_handler(CallbackQueryHandler(self.command_handlers.festival_map, pattern=r'festival_map'))
+        # app.add_handler(CallbackQueryHandler(self.command_handlers.festival_map, pattern=r'festival_map'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.route, pattern=r'route'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.description, pattern=r'description'))
         app.add_handler(CallbackQueryHandler(self.command_handlers.language, pattern=r'language'))
@@ -1678,7 +1677,8 @@ class MarzahnBot:
                 application.bot.send_message,
                 chat_id=user_id,
                 text=message_text,
-                parse_mode="Markdown"
+                parse_mode="Markdown",
+                reply_markup=UIBuilder.back_menu("en")
             )
 
             logger.debug("Successfully sent startup message to Oleg")
@@ -1690,7 +1690,7 @@ class MarzahnBot:
         try:
             logger.info("Starting bot")
             # Set up persistence to save user data between restarts
-            # Ensure data directory exists
+            # Ensure the data directory exists
             os.makedirs("data", exist_ok=True)
             persistence = SQLitePersistence(database_path="data/bot_data.sqlite")
             app = ApplicationBuilder().token(BotConfig.BOT_TOKEN).post_init(self.send_startup_message).persistence(
