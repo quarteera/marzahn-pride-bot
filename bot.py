@@ -2,14 +2,17 @@
 Marzahn Pride Bot
 """
 from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
+from telegram.error import Forbidden, BadRequest
 from telegram.ext import (
     ApplicationBuilder,
     CommandHandler,
     MessageHandler,
     ContextTypes,
     filters,
-    CallbackQueryHandler
+    CallbackQueryHandler,
+    Application
 )
+from typing import Optional
 from db import SQLitePersistence
 from dotenv import load_dotenv
 import os
@@ -23,6 +26,7 @@ from functools import wraps
 from add_frame import add_custom_frame, UnsupportedImageError, ImageSizeError
 import json
 import re
+import sqlite3
 
 # Load environment variables from secrets file
 load_dotenv(dotenv_path=".env")
@@ -274,6 +278,29 @@ class BotConfig:
     ADMIN_IDS = []  # Will store full admin objects (dictionaries with id and name)
     ENABLE_SHUTDOWN = True
     DEFAULT_LANGUAGE = "en"
+
+    @classmethod
+    async def delete_user_from_persistence(cls, user_id: int, app: Optional[Application] = None, db_path: str = "data/bot_data.sqlite"):
+        """
+        Delete a user from persistence storage.
+
+        Args:
+            user_id (int): The user ID to delete
+            app (Optional[Application]): The application instance with persistence. If provided, uses the application's
+                                        persistence to delete the user. Otherwise, directly connects to the database.
+            db_path (str): Path to the SQLite database file. Only used if app is None.
+        """
+        if app and app.persistence:
+            # Use the application's persistence to delete the user
+            await app.persistence.drop_user_data(user_id)
+            logger.info(f"Deleted user {user_id} using application persistence")
+        else:
+            # Fallback to direct database connection
+            logger.warning(f"Using direct database connection to delete user {user_id}")
+            with sqlite3.connect(db_path) as conn:
+                cursor = conn.cursor()
+                cursor.execute("DELETE FROM user_data WHERE user_id = ?", (user_id,))
+                conn.commit()
 
     def __init__(self):
         self._load_config()
@@ -568,11 +595,12 @@ class MessageSender:
             parse_mode (str): Parse mode for the message, default to Markdown.
 
         Returns:
-            tuple: (success_count, failure_count)
+            tuple: (success_count, failure_count, skipped, users_to_remove)
         """
         success_count = 0
         failure_count = 0
         skipped = 0
+        users_to_remove = []  # List to store user IDs that should be removed
 
         logger.info(f"Starting broadcast to {len(user_data)} users")
 
@@ -629,13 +657,24 @@ class MessageSender:
 
                 # Small delay to avoid hitting rate limits
                 await asyncio.sleep(0.1)
-
+            except Forbidden:
+                logger.debug(f"User {user_id} has blocked the bot. Adding to removal list.")
+                users_to_remove.append(user_id)  # Add to removal list instead of trying to pop
+                failure_count += 1
+            except BadRequest as e:
+                if "chat not found" in str(e).lower():
+                    logger.debug(f"User {user_id} deleted the chat. Adding to removal list.")
+                    users_to_remove.append(user_id)  # Add to removal list instead of trying to pop
+                    failure_count += 1
+                else:
+                    logger.warning(f"BadRequest for user {user_id}: {e}")
+                    failure_count += 1
             except Exception as e:
-                logger.error(f"Failed to send broadcast message to user {user_id}: {e}")
+                logger.error(f"Unexpected error while broadcasting to {user_id}: {e}", exc_info=True)
                 failure_count += 1
 
-        logger.info(f"Broadcast completed. Success: {success_count}, Failures: {failure_count}")
-        return success_count, failure_count, skipped
+        logger.info(f"Broadcast completed. Success: {success_count}, Failures: {failure_count}, Users to remove: {len(users_to_remove)}")
+        return success_count, failure_count, skipped, users_to_remove
 
 
 # noinspection PyTypeChecker
@@ -1475,16 +1514,24 @@ class CommandHandlers:
             )
 
             # Perform the broadcast
-            success_count, failure_count, skipped = await self.message_sender.broadcast_msg(
+            success_count, failure_count, skipped, users_to_remove = await self.message_sender.broadcast_msg(
                 user_data, message_dict, context.bot, parse_mode=parse_mode
             )
+
+            # Remove users who have blocked the bot or deleted the chat
+            for user_id in users_to_remove:
+                if user_id in user_data:
+                    logger.debug(f"Removing user {user_id} from user_data after broadcast")
+                    # Use our class method to remove the user from persistence
+                    await BotConfig.delete_user_from_persistence(user_id, context.application)
 
             # Send results to admin
             result_message = (
                 f"**Broadcast completed!**\n"
                 f"✅ Successfully sent: *{success_count}*\n"
-                f"❌ Failed to send: *{failure_count}*\n"
                 f"⏭️ Skipped users: *{skipped}*\n"
+                f"❌ Failed to send: *{failure_count}*\n"
+                f"🗑️ Users removed: *{len(users_to_remove)}*\n"
                 f"📊 Total users: *{len(user_data)}*"
             )
 
@@ -1704,7 +1751,6 @@ class MarzahnBot:
         except Exception as e:
             logger.critical(f"Bot crashed: {str(e)}")
             raise
-
 
 def main():
     """Main entry point"""
