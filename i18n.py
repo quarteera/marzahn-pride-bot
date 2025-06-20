@@ -121,10 +121,11 @@ messages = {
     "festival_program": {  # <a href=\"\"></a>
         "de": (
             "<b>🎤 Konzert</b>\n\n"
-            "<b>15:00</b> – <a href=\"https://www.instagram.com/bakai.x/#\">DJ P/KSTR, Slaystans</a>\n\n"
+            "<b>15:00</b> – <a href=\"https://www.instagram.com/slaystans\">Slaystans</a>: <a href=\"https://www.instagram.com/bakai.x\">DJ BAKAI</a>, <a href=\"https://www.instagram.com/kanella36\">DJ P/KSTR</a>\n\n"
             "<b>16:00</b> – Vorstand Quarteera, Alfonso Pantisano – „Queer-Beauftragter“\n\n"
             "<b>16:25</b> – <a href=\"https://www.instagram.com/zavetmusic?igsh=enE1cDh3c3c3amps\">ZAVET</a>\n\n"
-            "<b>16:55</b> – Gordon Lemm – Bezirksstadtrat für Jugend, Familie und Gesundheit; Olga Aftenieva – Vorstandsmitglied des Ukrainischen Zentrums in Dresden (UKZ)\n\n"
+            "<b>16:55</b> – Gordon Lemm – Bezirksstadtrat für Jugend, Familie und Gesundheit\n\n"
+            "<b>17:05</b> – Olga Aftenieva – Vorstandsmitglied des Ukrainischen Zentrums in Dresden (UKZ)\n\n"
             "<b>17:20</b> – Gruppe \"МАКОМ\" – <a href=\"https://www.instagram.com/kos.rakovskyi\">Kostiantyn Rakovskyi (Gesang)</a>,"
             " <a href=\"https://www.instagram.com/maria.shakula/\">Shakula Mariia (Gitarre)</a>\n\n"
             "<b>17:50</b> – Anastasia Sudzilovskaya – BVRE\n\n"
@@ -134,10 +135,11 @@ messages = {
         ),
         "en": (
             "<b>🎤 Concert</b>\n\n"
-            "<b>15:00</b> – <a href=\"https://www.instagram.com/bakai.x/#\">DJ P/KSTR, Slaystans</a>\n\n"
+            "<b>15:00</b> – <a href=\"https://www.instagram.com/slaystans\">Slaystans</a>: <a href=\"https://www.instagram.com/bakai.x\">DJ BAKAI</a>, <a href=\"https://www.instagram.com/kanella36\">DJ P/KSTR</a>\n\n"
             "<b>16:00</b> – Quarteera board, Alfonso Pantisano – “Queer Commissioner”\n\n"
             "<b>16:25</b> – <a href=\"https://www.instagram.com/zavetmusic?igsh=enE1cDh3c3c3amps\">ZAVET</a>\n\n"
-            "<b>16:55</b> – Gordon Lemm – District City Councillor for Youth, Family and Health; Olga Aftenieva – Board Member of the Ukrainian Center in Dresden (UKZ)\n\n"
+            "<b>16:55</b> – Gordon Lemm – District City Councillor for Youth, Family and Health\n\n"
+            "<b>17:05</b> – Olga Aftenieva – Board Member of the Ukrainian Center in Dresden (UKZ)\n\n"
             "<b>17:20</b> – Band “MAKOM” – <a href=\"https://www.instagram.com/kos.rakovskyi\">Kostiantyn Rakovskyi (vocals)</a>,"
             " <a href=\"https://www.instagram.com/maria.shakula/\">Shakula Mariia (guitar)</a>\n\n"
             "<b>17:50</b> – Anastasia Sudzilovskaya – BVRE\n\n"
@@ -148,10 +150,11 @@ messages = {
 
         "ru": (
             "<b>🎤 Концерт</b>\n\n"
-            "<b>15:00</b> – <a href=\"https://www.instagram.com/bakai.x/#\">DJ P/KSTR, Slaystans</a>\n\n"
+            "<b>15:00</b> – <a href=\"https://www.instagram.com/slaystans\">Slaystans</a>: <a href=\"https://www.instagram.com/bakai.x\">DJ BAKAI</a>, <a href=\"https://www.instagram.com/kanella36\">DJ P/KSTR</a>\n\n"
             "<b>16:00</b> – Правление Quarteera, Alfonso Pantisano – «Уполномоченный по делам ЛГБТК+»\n\n"
             "<b>16:25</b> – <a href=\"https://www.instagram.com/zavetmusic?igsh=enE1cDh3c3c3amps\">ZAVET</a>\n\n"
-            "<b>16:55</b> – Gordon Lemm – районный советник по вопросам молодёжи, семьи и здравоохранения; Ольга Афтеньева – член правления Украинского центра в Дрездене (UKZ)\n\n"
+            "<b>16:55</b> – Gordon Lemm – районный советник по вопросам молодёжи, семьи и здравоохранения\n\n"
+            "<b>17:05</b> – Ольга Афтеньева – член правления Украинского центра в Дрездене (UKZ)\n\n"
             "<b>17:20</b> – Группа «МАКОМ» – <a href=\"https://www.instagram.com/kos.rakovskyi\">Костянтин Раковський (вокал)</a>,"
             " <a href=\"https://www.instagram.com/maria.shakula/\">Мария Шакула (гитара)</a>\n\n"
             "<b>17:50</b> – Анастасия Судзиловская – BVRE\n\n"
@@ -162,10 +165,11 @@ messages = {
 
         "uk": (
             "<b>🎤 Концерт</b>\n\n"
-            "<b>15:00</b> – <a href=\"https://www.instagram.com/bakai.x/#\">DJ P/KSTR, Slaystans</a>\n\n"
+            "<b>15:00</b> – <a href=\"https://www.instagram.com/slaystans\">Slaystans</a>: <a href=\"https://www.instagram.com/bakai.x\">DJ BAKAI</a>, <a href=\"https://www.instagram.com/kanella36\">DJ P/KSTR</a>\n\n"
             "<b>16:00</b> – Правління Quarteera, Alfonso Pantisano – «Квір-уповноважений»\n\n"
             "<b>16:25</b> – <a href=\"https://www.instagram.com/zavetmusic?igsh=enE1cDh3c3c3amps\">ZAVET</a>\n\n"
-            "<b>16:55</b> – Gordon Lemm – Районний радник з питань молоді, сім’ї та охорони здоров’я; Ольга Афтеньєва – член правління Українського центру в Дрездені (UKZ)\n\n"
+            "<b>16:55</b> – Gordon Lemm – Районний радник з питань молоді, сім’ї та охорони здоров’я\n\n"
+            "<b>17:05</b> – Ольга Афтеньєва – член правління Українського центру в Дрездені (UKZ)\n\n"
             "<b>17:20</b> – Гурт «МАКОМ» – <a href=\"https://www.instagram.com/kos.rakovskyi\">Костянтин Раковський (вокал)</a>,"
             " <a href=\"https://www.instagram.com/maria.shakula/\">Марiя Шакула (гітара)</a>\n\n"
             "<b>17:50</b> – Анастасія Судзіловська – BVRE\n\n"
